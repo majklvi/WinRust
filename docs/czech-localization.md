@@ -46,8 +46,10 @@ Tokenizer vynechává komentáře, samostatné testovací soubory, položky s
 testovacími atributy a sestavené závislosti.
 
 Makra se počítají po voláních, zkratky po akcích a sdílené tabulky po
-anglických klíčích. Klíče se berou ze sjednocení ostatních jazyků a
-zdrojových statických polí. Původních 3 643 mezer v makrech, tabulkách a
+anglických klíčích. Klíče se berou ze sjednocení ostatních jazyků,
+zdrojových statických polí a názvů zástupců definovaných instalátorem.
+Poslední zdroj přibyl po revizi lokalizace, výchozí počty zachycují původní
+audit. Původních 3 643 mezer v makrech, tabulkách a
 zkratkách obsahovalo 2 774 různých EN textů. Konečný katalog má 4 571 položek
 s češtinou a 3 426 různých EN textů. Zahrnuje nově evidované popisky
 registrace PhotoView, titulky aktualizací, názvy zástupců a hodnoty hlasitosti widgetu.
@@ -127,10 +129,12 @@ Audit umí `--json` a export `--component`. Výstup pracuje s revizí HEAD
 a aktuálním obsahem pracovního stromu. Nenulový návratový kód znamená
 chybějící překlad, položku ke kontrole nebo chybu. Soubor katalogu je pracovní
 artefakt mimo Git. ID vychází z cesty, typu, kontextu, zdrojového textu a
-pořadí stejného výskytu v kontextu. Po změně zdroje exportujte dotčené
-položky znovu. Import před zápisem ověřuje zdroj, původní češtinu,
-formátovací pole, technické výrazy a zkratky za tabulátorem. Opakování stejné
-dávky po úspěšném zápisu je bezpečné.
+pořadí stejného výskytu v kontextu. U opakovaných výskytů import ověřuje také
+pořadí zdrojových tokenů souboru mimo české překlady. Po změně zdroje nebo
+přechodu ze staršího exportu u těchto výskytů vytvořte čerstvý katalog.
+Existující český výraz widgetu vyžaduje ruční kontrolu. Import před zápisem
+ověřuje také původní češtinu, formátovací pole, technické výrazy a zkratky
+za tabulátorem. Opakování stejné dávky po úspěšném zápisu je bezpečné.
 
 Při aktualizaci upstreamu projděte i nové vlastní větve podle jazyka a
 pevné uživatelské popisky mimo překladová makra. Jednotlivé popisky
@@ -170,12 +174,16 @@ python -B -X utf8 scripts/check-adr-lines.py
 python -B -X utf8 scripts/check-zh-tw.py
 ```
 
-Sestavení všech komponent a instalátoru prošlo na Windows s Rustem
-1.95.0 a MSVC. Výstup je `target/release/plugin-launcher.exe`.
-Audit češtiny, 10 testů nástroje, kontrola tradiční čínštiny (Tchaj-wan) a
+Sestavení všech komponent a instalátoru pro revizi `d776c70a` prošlo
+na Windows s Rustem 1.95.0 a MSVC. Výstup je `target/release/plugin-launcher.exe`.
+Audit češtiny, 14 testů nástroje, kontrola tradiční čínštiny (Tchaj-wan) a
 `git diff --check` prošly. Kontrola generátoru reprodukovala všech 2 010
 řádků palet z uložených dat CLDR. Export a kontrolní import navrhly nula
 změn.
+
+Dva nové jednotkové testy ověřily sloučení názvů zástupců s katalogem
+AppsFolder. Po opravách prošel také integrační test přepínání jazyka
+a `cargo check` pro `rs-du`.
 
 Poslední úplný běh pracovního prostoru měl 14 selhání v šesti testovacích
 cílech. Všechna selhání se reprodukovala na výchozí revizi. Šlo o testy

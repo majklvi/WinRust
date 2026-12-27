@@ -61,6 +61,7 @@ class Entry:
     end: int | None = None
     prefix: str = ''
     suffix: str = ''
+    czech_tokens: range = range(0)
 
     def edit(self, translation):
         return self.start, self.end, self.prefix + quote(translation) + self.suffix
@@ -116,6 +117,7 @@ def macro_entries(path, rust):
         elif cs_spans:
             start, end = cs_spans[0]
             item.start, item.end = rust.tokens[start].start, rust.tokens[end - 1].end
+            item.czech_tokens = range(start - 3, end)
         else:
             item.start = item.end = rust.tokens[args[1][1] - 1].end
             item.prefix = ', cs: '
@@ -203,21 +205,28 @@ def spotify_entries(path, rust):
     indices = list(rust.production())
     functions = list(rust.functions(indices))
 
-    def label(start, end, context):
+    def label(start, end, context, action_fields=0):
         fields = list(rust.split(start + 1, end))
         if len(fields) < 2:
             return None
         en, pt = (rust.value(span) for span in fields[:2])
         if en is None or pt is None or (not en and not pt):
             return None
-        cs = rust.value(fields[2]) if len(fields) > 2 else None
-        tail = fields[2][1] if cs is not None else fields[1][1]
+        legacy_fields = 2 + action_fields
+        if len(fields) not in (legacy_fields, legacy_fields + 1):
+            raise ValueError(f'unknown widget label schema on line {rust.line(start)}')
+        span = fields[2] if len(fields) == legacy_fields + 1 else None
+        cs = rust.value(span) if span else None
+        tail = span[1] if cs is not None else fields[1][1]
         kept = words[start:fields[1][1]] + words[tail:end]
         item = entry(path, rust.line(start), 'widget', context, en, None, cs, kept)
         item.row['pt'] = pt
-        if cs is not None:
-            a, b = fields[2]
+        if span and cs is None:
+            item.row['status'] = 'review'
+        elif span:
+            a, b = span
             item.start, item.end = rust.tokens[a].start, rust.tokens[b - 1].end
+            item.czech_tokens = range(a - 1, b)
         else:
             item.start = item.end = rust.tokens[fields[1][1] - 1].end
             item.prefix = ', '
@@ -231,8 +240,46 @@ def spotify_entries(path, rust):
     if path == SPOTIFY_SOURCE + 'widget.rs':
         for name in ('SCENERIES', 'TITLES'):
             for start, end in array_rows(rust, name):
-                if item := label(start, end - 1, name):
+                if item := label(start, end - 1, name, action_fields=1):
                     yield item
+
+
+def start_shortcut_references(sources):
+    path = 'src/install/tools/apps.rs'
+    if path in sources:
+        rust = RustSource(sources[path])
+        words = rust.words
+        functions = {name: (start, end) for start, end, name in rust.functions(rust.production())}
+        for name in ('st_install', 'ks_install'):
+            links = []
+            for i in range(*functions.get(name, (0, 0))):
+                if words[i:i + 2] != ['tool_install', '(']:
+                    continue
+                args = list(rust.split(i + 2, rust.ends[i + 1]))
+                if len(args) != 3:
+                    continue
+                start, end = args[2]
+                if words[start:start + 2] == ['Some', '('] and rust.ends[start + 1] == end - 1:
+                    if label := rust.value((start + 2, end - 1)):
+                        links.append((label, rust.line(start)))
+            if len(links) != 1:
+                raise ValueError(f'{path}: expected one literal Start shortcut in {name}')
+            label, line = links[0]
+            yield label, {'path': path, 'line': line, 'context': name, 'ru': None}
+
+    path = 'src/update/mod.rs'
+    if path in sources:
+        rust = RustSource(sources[path])
+        name = 'UPDATER_LNK'
+        for i in rust.production():
+            if rust.words[i:i + 2] != ['const', name]:
+                continue
+            end = rust.item_end(i) - 1
+            equal = next((j for j in rust.top_level(i + 2, end) if rust.words[j] == '='), end)
+            if label := rust.value((equal + 1, end)):
+                yield label, {'path': path, 'line': rust.line(i), 'context': name, 'ru': None}
+                return
+        raise ValueError(f'{path}: expected a literal {name}')
 
 
 def static_references(sources):
@@ -252,6 +299,8 @@ def static_references(sources):
                 if en is None:
                     raise ValueError(f'{path}:{rust.line(start)}: expected an English label for {name}')
                 refs[en].append({'path': path, 'line': rust.line(start), 'context': name, 'ru': ru})
+    for label, ref in start_shortcut_references(sources):
+        refs[label].append(ref)
     return refs
 
 
@@ -323,8 +372,27 @@ def read_sources(root):
     return sources
 
 
+def entry_key(item):
+    row = item.row
+    return row['path'], row['type'], row['context'], row['en'], row['ru']
+
+
+def guard_repeated_entries(rust, items):
+    keys = [entry_key(item) for item in items]
+    counts = Counter(keys)
+    repeated = [item for key, item in zip(keys, items) if counts[key] > 1]
+    if not repeated:
+        return
+    # Equal labels can swap positions without changing their individual tokens.
+    # Include the surrounding source order, preserving idempotence across Czech edits.
+    czech_tokens = {i for item in items for i in item.czech_tokens}
+    context = digest([rust.words[i].replace('\r\n', '\n') for i in rust.production() if i not in czech_tokens])
+    for item in repeated:
+        item.row['source'] = digest([item.row['source'], context])
+
+
 def identify(items):
-    keys = [(e.row['path'], e.row['type'], e.row['context'], e.row['en'], e.row['ru']) for e in items]
+    keys = [entry_key(item) for item in items]
     counts = Counter(keys)
     occurrences = Counter()
     for key, item in zip(keys, items):
@@ -342,13 +410,15 @@ def collect(root):
             continue
         try:
             rust = RustSource(source)
-            entries.extend(macro_entries(path, rust))
+            file_entries = list(macro_entries(path, rust))
             if path.startswith(SPOTIFY_SOURCE):
-                entries.extend(spotify_entries(path, rust))
+                file_entries.extend(spotify_entries(path, rust))
             elif path == SHORTCUT_PATH:
-                entries.extend(shortcut_entries(rust))
+                file_entries.extend(shortcut_entries(rust))
             elif path == TABLE_PATH:
-                entries.extend(table_entries(rust, static_references(sources)))
+                file_entries.extend(table_entries(rust, static_references(sources)))
+            guard_repeated_entries(rust, file_entries)
+            entries.extend(file_entries)
         except ValueError as exc:
             raise ValueError(f'{path}: {exc}') from exc
     identify(entries)

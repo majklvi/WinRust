@@ -32,16 +32,32 @@ fn read_links(entries: &[&[u16]], next: &std::sync::atomic::AtomicUsize) -> Vec<
     links
 }
 
+fn merge_shortcut_name(entry: &mut AppEntry, shell_name: String, lang: i18n::Lang) {
+    // AppsFolder may still use the name on disk for a shortcut translated by WinRust.
+    let name = if lang == i18n::Lang::Cs
+        && let Some(stem) = std::path::Path::new(&entry.path_str).file_stem().and_then(|stem| stem.to_str())
+        && let Some(alias) = winrust_common::tables::start_alias(lang, stem)
+    {
+        alias.to_owned()
+    } else {
+        shell_name
+    };
+    if entry.name != name {
+        *entry = AppEntry::new(name, entry.path.clone(), false);
+    }
+}
+
 /// Background: collects the Start menu shortcuts and precomputes search keys.
 pub fn load_apps() {
     if APPS_LOADING.swap(true, Acquire) {
         return;
     }
-    fn walk(dir: &std::path::Path, depth: u8, out: &mut Vec<AppEntry>, born: &mut std::collections::HashMap<String, u64>) {
+    let lang = lang!();
+    fn walk(dir: &std::path::Path, depth: u8, out: &mut Vec<AppEntry>, born: &mut std::collections::HashMap<String, u64>, lang: i18n::Lang) {
         for e in std::fs::read_dir(dir).into_iter().flatten().flatten() {
             let p = e.path();
             if depth < 4 && e.file_type().is_ok_and(|t| t.is_dir() || (t.is_symlink() && p.is_dir())) {
-                walk(&p, depth + 1, out, born);
+                walk(&p, depth + 1, out, born, lang);
                 continue;
             }
             let is = |ext: &str| p.extension().is_some_and(|x| x.eq_ignore_ascii_case(ext));
@@ -49,7 +65,8 @@ pub fn load_apps() {
             // .url: a game of Steam or Epic has no other shortcut
             if is("lnk") || is("appref-ms") || (is("url") && std::fs::read(&p).is_ok_and(|b| url_starts_app(&String::from_utf8_lossy(&b)))) {
                 let name = p.file_stem().unwrap_or_default().to_string_lossy().to_string();
-                let entry = AppEntry::new(winrust_common::tables::start_name(&name).to_owned(), wide(&p.to_string_lossy()), false);
+                let label = winrust_common::tables::start_alias(lang, &name).unwrap_or(&name);
+                let entry = AppEntry::new(label.to_owned(), wide(&p.to_string_lossy()), false);
                 if !winrust_common::apps::is_uninstall_entry(&entry.lower) {
                     // On Windows the directory enumeration already returned these timestamps.
                     if !is("appref-ms")
@@ -66,7 +83,7 @@ pub fn load_apps() {
     let mut v = Vec::new();
     for (var, sub) in [("ProgramData", r"Microsoft\Windows\Start Menu\Programs"), ("APPDATA", r"Microsoft\Windows\Start Menu\Programs")] {
         if let Some(b) = std::env::var_os(var) {
-            walk(&PathBuf::from(b).join(sub), 0, &mut v, &mut born);
+            walk(&PathBuf::from(b).join(sub), 0, &mut v, &mut born, lang);
         }
     }
     let like = crate::opt(crate::Opt::StartAll) == 0;
@@ -124,10 +141,7 @@ pub fn load_apps() {
     for (name, id, target, time) in folder {
         let ok = id.contains('!') || has_exe_suffix(&id) || id.starts_with("Microsoft.Windows."); // apps, not docs / web links
         if let Some(i) = target.and_then(|t| by_target.get(&t).copied().flatten()) {
-            if v[i].name != name {
-                let path = v[i].path.clone();
-                v[i] = AppEntry::new(name, path, false);
-            }
+            merge_shortcut_name(&mut v[i], name, lang);
             continue;
         }
         if like && program_path(&id).is_some_and(|p| is_gone(&p)) {
@@ -212,5 +226,34 @@ pub fn load_apps() {
     let hw = START_HW.load(Relaxed);
     if hw != 0 {
         unsafe { PostMessageW(hw as HWND, WM_APP_APPS, 0, 0) };
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use i18n::Lang;
+
+    #[test]
+    fn apps_folder_merge_keeps_known_czech_alias_and_original_path() {
+        let path = wide(r"C:\Programs\WinRust Settings.lnk");
+        let mut entry = AppEntry::new("Nastavení WinRust".into(), path.clone(), false);
+        merge_shortcut_name(&mut entry, "WinRust Settings".into(), Lang::Cs);
+        assert_eq!(entry.name, "Nastavení WinRust");
+        assert_eq!(entry.lower, "nastavení winrust");
+        assert_eq!(entry.path, path);
+
+        merge_shortcut_name(&mut entry, "WinRust Settings".into(), Lang::En);
+        assert_eq!(entry.name, "WinRust Settings");
+        assert_eq!(entry.path, path);
+    }
+
+    #[test]
+    fn apps_folder_merge_keeps_the_shell_label_for_an_unknown_shortcut() {
+        let path = wide(r"C:\Programs\WinRust User Tool.lnk");
+        let mut entry = AppEntry::new("WinRust User Tool".into(), path.clone(), false);
+        merge_shortcut_name(&mut entry, "Shell label".into(), Lang::Cs);
+        assert_eq!(entry.name, "Shell label");
+        assert_eq!(entry.path, path);
     }
 }

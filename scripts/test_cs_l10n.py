@@ -5,7 +5,7 @@ import tempfile
 import unittest
 import uuid
 
-from cs_l10n_catalog import collect, format_signature
+from cs_l10n_catalog import collect, format_signature, macro_entries
 from cs_l10n_rust import RustSource, quote
 
 
@@ -79,6 +79,31 @@ fn caption<'a>() {
         _, entries = collect(self.root)
         self.assertEqual([item.row['id'] for item in entries], original)
 
+    def test_import_rejects_reordered_equal_labels_in_one_function(self):
+        cases = [
+            ('src/demo.rs', 't!("Открыть", "Open", cs: "Otevřít")'),
+            ('plugins/view-bar-spotify/src/main.rs', 't("Open", "Abrir")'),
+        ]
+        for path, label in cases:
+            with self.subTest(path=path):
+                file = f'file_menu({label});'
+                connection = f'connection_menu({label});'
+                original = f'fn menus() {{ {file} {connection} }}'
+                self.write(path, original)
+                _, entries = collect(self.root)
+                row = next(dict(item.row, cs='Otevřít soubor') for item in entries if item.row['path'] == path)
+                catalog = {'schema': CHECK.SCHEMA, 'entries': [row]}
+
+                self.write(path, f'fn menus() {{ {connection} {file} }}')
+                with self.assertRaisesRegex(ValueError, 'source changed'):
+                    self.plan(catalog)
+
+                self.write(path, '// Unrelated comment\n' + original)
+                sources, updated, count = self.plan(catalog)
+                self.assertEqual(count, 1)
+                CHECK.apply_edits(self.root, sources, updated)
+                self.assertEqual(self.plan(catalog)[1:], ({}, 0))
+
     def test_import_only_inserts_czech_and_preserves_line_endings(self):
         path = self.write('src/main.rs', '\ufefffn label() {\r\n    t!("Привет", "Hello", /* keep */ ja: "やあ");\r\n}\r\n')
         catalog = self.translation('Hello', 'Dobrý den')
@@ -128,6 +153,21 @@ fn caption<'a>() {
         CHECK.apply_edits(self.root, sources, updated)
         self.assertEqual(self.plan(catalog)[1:], ({}, 0))
 
+    def test_widget_does_not_insert_a_label_before_an_existing_czech_expression(self):
+        self.write('plugins/view-bar-spotify/src/widget.rs', '''
+            const SCENERIES: &[(&str, &str, &str, Scenery)] =
+                &[("Picture", "Imagem", picture_label(), Scenery::Image)];
+            const TITLES: &[(&str, &str, &str, TitleFx)] =
+                &[("Off", "Desligado", "Vypnuto", TitleFx::Off)];
+            fn title() -> &str { t("Options", "Opções", options_label()) }
+        ''')
+        for english, czech in [('Options', 'Možnosti'), ('Picture', 'Obrázek')]:
+            with self.subTest(english=english):
+                catalog = self.translation(english, czech)
+                self.assertEqual(catalog['entries'][0]['status'], 'review')
+                with self.assertRaisesRegex(ValueError, 'unsupported translation edit'):
+                    self.plan(catalog)
+
     def test_table_adds_keys_from_live_sources_and_other_languages(self):
         self.write('plugins/topbar/src/emoji.rs', 'const CATS: [(&str, &str); 1] = [("★", "Stars")];')
         self.write('common/src/tables.rs', '''match lang {
@@ -144,6 +184,30 @@ fn caption<'a>() {
         self.assertEqual(self.plan(catalog)[1:], ({}, 0))
         _, rows = collect(self.root)
         self.assertIn('Other label', [item.row['en'] for item in rows])
+
+    def test_table_reports_missing_installed_start_shortcut_labels(self):
+        self.write('src/install/tools/apps.rs', '''
+            fn st_install() {
+                tool_install("rust-settings.exe", &st_dir(), Some("WinRust Settings"));
+                tool_install("rs-wallpaper.exe", &st_dir(), None);
+            }
+            fn ks_install() {
+                tool_install("rust-shortcuts.exe", &ks_dir(), Some("WinRust Shortcuts"));
+            }
+        ''')
+        self.write('src/update/mod.rs', 'const UPDATER_LNK: &str = "WinRust Updater";')
+        self.write('common/src/tables.rs', '''match lang {
+            Lang::Cs => match en {
+                _ => return None,
+            },
+        }''')
+        _, entries = collect(self.root)
+        statuses = {item.row['en']: item.row['status'] for item in entries}
+        self.assertEqual(statuses, {
+            'WinRust Settings': 'missing',
+            'WinRust Shortcuts': 'missing',
+            'WinRust Updater': 'missing',
+        })
 
     def test_shortcut_import_leaves_id_and_default_binding_alone(self):
         labels = ', '.join(['"Открыть"', '"Open"'] + ['"X"'] * 11)
@@ -169,6 +233,25 @@ fn caption<'a>() {
         catalog = self.translation('Run tool.exe --help with Ctrl+R', 'Spusťte tool.exe klávesami Ctrl+R')
         with self.assertRaisesRegex(ValueError, 'missing technical text: --help'):
             self.plan(catalog)
+
+    def test_czech_labels_describe_the_undo_action_and_the_remaining_size(self):
+        expected = {
+            'plugins/topbar/src/fly/menus.rs': {
+                'Undo Cascade windows': 'Zrušit kaskádu oken',
+                'Undo Show windows stacked': 'Zrušit uspořádání oken nad sebou',
+                'Undo Show windows side by side': 'Zrušit uspořádání oken vedle sebe',
+            },
+            'plugins/rs-du/src/clean/mod.rs': {
+                'partially left {} (in use by a program or no rights): {}':
+                    'Zůstalo {} (data používá program nebo chybějí oprávnění): {}',
+            },
+        }
+        for path, translations in expected.items():
+            with self.subTest(path=path):
+                rust = RustSource((CHECK.ROOT / path).read_text(encoding='utf-8'))
+                actual = {item.row['en']: item.row['cs'] for item in macro_entries(path, rust)}
+                for english, czech in translations.items():
+                    self.assertEqual(actual[english], czech)
 
 
 if __name__ == '__main__':

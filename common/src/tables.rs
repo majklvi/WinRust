@@ -9,10 +9,16 @@ pub fn extra(en: &str, or: &'static str) -> &'static str {
 
 /// Localize a WinRust Start menu shortcut without changing its path or pin identity.
 pub fn start_name(stem: &str) -> &str {
-    if stem.starts_with("WinRust ") && matches!(crate::lang!(), Lang::Cs | Lang::ZhTw | Lang::Ar) {
-        return text(crate::lang!(), stem).unwrap_or(stem);
+    start_alias(crate::lang!(), stem).unwrap_or(stem)
+}
+
+/// A translated label for a known WinRust shortcut in this language.
+pub fn start_alias(lang: Lang, stem: &str) -> Option<&'static str> {
+    if stem.starts_with("WinRust ") && matches!(lang, Lang::Cs | Lang::ZhTw | Lang::Ar) {
+        text(lang, stem)
+    } else {
+        None
     }
-    stem
 }
 
 pub fn text(l: Lang, en: &str) -> Option<&'static str> {
