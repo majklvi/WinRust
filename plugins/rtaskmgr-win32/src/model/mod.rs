@@ -135,9 +135,6 @@ pub struct Row {
 }
 
 pub fn dec(v: f64, digits: usize) -> String {
-    if winrust_common::lang!() == winrust_common::Lang::Cs {
-        return winrust_common::numbers::display_decimal(v, digits);
-    }
     let s = format!("{:.*}", digits, v);
     if dot!() { s } else { s.replace('.', ",") }
 }

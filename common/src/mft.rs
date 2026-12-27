@@ -211,7 +211,7 @@ pub fn human(b: u64) -> String {
     let units = ["B", "KB", "MB", "GB", "TB", "PB", "EB"];
     let (mut v, mut i) = (b as f64, 0);
     while v >= 1024.0 && i + 1 < units.len() { v /= 1024.0; i += 1; }
-    format!("{} {}", crate::numbers::display_decimal(v, 1), units[i])
+    format!("{v:.1} {}", units[i])
 }
 
 /// Bytes under every record (a folder = everything below it), summed up the parent chain. Skips root and $BadClus.

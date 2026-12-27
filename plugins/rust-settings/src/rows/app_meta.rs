@@ -2,12 +2,9 @@
 
 /// `EstimatedSize` is stored in KB. The biggest apps read better in GB, the smallest in KB.
 pub(super) fn size_text(kb: u32) -> String {
-    use winrust_common::numbers::display_decimal;
     const MB: u32 = 1024;
     const GB: u32 = MB * 1024;
-    if kb == 0 { String::new() } else if kb < MB { format!("{kb} KB") }
-    else if kb < GB { format!("{} MB", display_decimal(kb as f64 / MB as f64, 1)) }
-    else { format!("{} GB", display_decimal(kb as f64 / GB as f64, 2)) }
+    if kb == 0 { String::new() } else if kb < MB { format!("{kb} KB") } else if kb < GB { format!("{:.1} MB", kb as f64 / MB as f64) } else { format!("{:.2} GB", kb as f64 / GB as f64) }
 }
 
 /// The registered date as `YYYY-MM-DD`, for the row and for sorting. Windows asks for `YYYYMMDD`, some installers write the

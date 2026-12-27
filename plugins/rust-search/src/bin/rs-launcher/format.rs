@@ -10,7 +10,7 @@ pub(crate) fn size_text(b: u64) -> String {
         ..1_073_741_824 => (b as f64 / 1_048_576.0, "MB"),
         _ => (b as f64 / 1_073_741_824.0, "GB"),
     };
-    format!("{} {u}", winrust_common::numbers::display_decimal(v, 1))
+    format!("{v:.1} {u}")
 }
 
 /// Format an integer count with the language’s noun forms.

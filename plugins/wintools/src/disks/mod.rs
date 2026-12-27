@@ -47,7 +47,7 @@ pub fn size_text(n: u64) -> String {
         v /= 1024.0;
         u += 1;
     }
-    if u == 0 { format!("{n} B") } else { format!("{} {}", winrust_common::numbers::display_decimal(v, 1), units[u]) }
+    if u == 0 { format!("{n} B") } else { format!("{v:.1} {}", units[u]) }
 }
 
 /// Opened with no access rights: the queries below need none, so no administrator either.

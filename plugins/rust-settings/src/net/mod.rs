@@ -44,10 +44,9 @@ pub fn speed_text(bits_per_sec: u64) -> Option<String> {
 }
 
 fn bytes_text(b: u64) -> String {
-    use winrust_common::numbers::display_decimal;
     match b as f64 / 1_048_576.0 {
-        m if m >= 1024.0 => format!("{} GB", display_decimal(m / 1024.0, 1)),
-        m => format!("{} MB", display_decimal(m, 1)),
+        m if m >= 1024.0 => format!("{:.1} GB", m / 1024.0),
+        m => format!("{m:.1} MB"),
     }
 }
 

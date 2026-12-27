@@ -104,12 +104,11 @@ pub(crate) fn type_text(name: &str, dir: bool) -> String {
 
 /// Explorer shows file sizes in KB; the bigger ones read better in MB / GB / TB.
 pub(crate) fn size_text(b: u64) -> String {
-    use winrust_common::numbers::display_decimal;
     match b {
         0..0x10_0000 => format!("{} KB", b.div_ceil(1024)),
-        0x10_0000..0x4000_0000 => format!("{} MB", display_decimal(b as f64 / (1u64 << 20) as f64, 1)),
-        0x4000_0000..0x100_0000_0000 => format!("{} GB", display_decimal(b as f64 / (1u64 << 30) as f64, 2)),
-        _ => format!("{} TB", display_decimal(b as f64 / (1u64 << 40) as f64, 2)),
+        0x10_0000..0x4000_0000 => format!("{:.1} MB", b as f64 / (1u64 << 20) as f64),
+        0x4000_0000..0x100_0000_0000 => format!("{:.2} GB", b as f64 / (1u64 << 30) as f64),
+        _ => format!("{:.2} TB", b as f64 / (1u64 << 40) as f64),
     }
 }
 

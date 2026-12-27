@@ -1,4 +1,4 @@
-//! Decimal notation for display and calculator input.
+//! Numbers as people type them into a calculator.
 use std::sync::OnceLock;
 
 /// Windows writes a comma before the fraction in this user's format.
@@ -9,16 +9,6 @@ pub fn decimal_comma() -> bool {
         let mut b = [0u16; 8];
         unsafe { GetLocaleInfoW(0x0400, LOCALE_SDECIMAL, b.as_mut_ptr(), b.len() as i32) > 1 && b[0] == b',' as u16 }
     })
-}
-
-/// Keep existing display formats and honor the Windows decimal separator in the Czech UI.
-pub fn display_decimal(value: f64, digits: usize) -> String {
-    format_decimal(value, digits, crate::lang!() == crate::Lang::Cs && decimal_comma())
-}
-
-fn format_decimal(value: f64, digits: usize, comma: bool) -> String {
-    let text = format!("{value:.digits$}");
-    if comma { text.replace('.', ",") } else { text }
 }
 
 /// Normalize decimal fractions to points, removing thousands separators. "1,000" alone can be either, there
@@ -67,14 +57,6 @@ pub fn percent_term(t: &[char]) -> Option<(f64, usize)> {
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn decimal_display_keeps_precision_and_respects_the_regional_separator() {
-        assert_eq!(format_decimal(1.25, 2, true), "1,25");
-        assert_eq!(format_decimal(1.25, 2, false), "1.25");
-        assert_eq!(format_decimal(-1.2, 2, true), "-1,20");
-        assert_eq!(format_decimal(12.0, 0, true), "12");
-    }
 
     #[test]
     fn commas_between_thousands_and_before_a_fraction() {
