@@ -168,6 +168,54 @@ fn caption<'a>() {
                 with self.assertRaisesRegex(ValueError, 'unsupported translation edit'):
                     self.plan(catalog)
 
+    def test_widget_keeps_generic_czech_expressions_read_only(self):
+        self.write('plugins/view-bar-spotify/src/main.rs', '''
+            fn title() -> &'static str {
+                t("Options", "Opções", label::<Vec<Result<(), ()>>, fn() -> ()>())
+            }
+            fn volume() -> &'static str {
+                t("Volume", "Volume", <Label<(), ()> as Localize>::text())
+            }
+        ''')
+        for english, czech in [('Options', 'Možnosti'), ('Volume', 'Hlasitost')]:
+            with self.subTest(english=english):
+                catalog = self.translation(english, czech)
+                self.assertEqual(catalog['entries'][0]['status'], 'review')
+                with self.assertRaisesRegex(ValueError, 'unsupported translation edit'):
+                    self.plan(catalog)
+
+    def test_widget_import_preserves_generic_menu_actions(self):
+        source = '''
+            const SCENERIES: &[(&str, &str, &str, Scenery)] =
+                &[("Picture", "Imagem", "Obrázek", scenery::<(), ()>())];
+            const TITLES: &[(&str, &str, TitleFx)] =
+                &[("Off", "Desligado", title_fx::<(), ()>())];
+        '''
+        path = self.write('plugins/view-bar-spotify/src/widget.rs', source)
+        catalog = self.translation('Picture', 'Fotografie')
+        catalog['entries'].extend(self.translation('Off', 'Vypnuto')['entries'])
+        sources, updated, count = self.plan(catalog)
+        self.assertEqual(count, 2)
+        CHECK.apply_edits(self.root, sources, updated)
+        expected = source.replace('"Obrázek"', '"Fotografie"')
+        expected = expected.replace('"Desligado", title_fx', '"Desligado", "Vypnuto", title_fx')
+        self.assertEqual(path.read_text(encoding='utf-8'), expected)
+        self.assertEqual(self.plan(catalog)[1:], ({}, 0))
+
+    def test_argument_split_distinguishes_generic_paths_from_comparisons_and_shifts(self):
+        arguments = [
+            'left < right',
+            'value > ::LIMIT',
+            'bits << 1',
+            'bits >> 1',
+            'pick::<{ 3 < 4 }, fn() -> u32>()',
+            '<Lookup<(), ()> as Localize>::text()',
+        ]
+        source = 'draw(' + ', '.join(arguments) + ')'
+        rust = RustSource(source)
+        spans = rust.split(2, rust.ends[1])
+        self.assertEqual([source[rust.tokens[a].start:rust.tokens[b - 1].end] for a, b in spans], arguments)
+
     def test_table_adds_keys_from_live_sources_and_other_languages(self):
         self.write('plugins/topbar/src/emoji.rs', 'const CATS: [(&str, &str); 1] = [("★", "Stars")];')
         self.write('common/src/tables.rs', '''match lang {

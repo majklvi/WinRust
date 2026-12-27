@@ -125,12 +125,37 @@ class RustSource:
             yield start
             start = self.ends.get(start, start) + 1
 
+    def _generic_end(self, start, end):
+        depth = 1
+        for index in self.top_level(start + 1, end):
+            word = self.words[index]
+            if word == '<':
+                depth += 1
+            elif word == '>' and self.words[index - 1] != '-':
+                # The arrow in a function type is lexed as two tokens.
+                depth -= 1
+                if depth == 0:
+                    return index
+        return None
+
     def split(self, start, end, separator=','):
-        """Return half-open token ranges, ignoring separators within token trees."""
-        for index in self.top_level(start, end):
-            if self.words[index] == separator:
+        """Return half-open token ranges, skipping token trees and generic paths."""
+        index = start
+        while index < end:
+            word = self.words[index]
+            if word == separator:
                 yield start, index
                 start = index + 1
+            elif word == '<' and (index == start or self.words[index - 1] == '::'):
+                close = self._generic_end(index, end)
+                if index != start:
+                    if close is None:
+                        raise ValueError(f'unclosed Rust generic arguments on line {self.line(index)}')
+                    index = close
+                elif close is not None and self.words[close + 1:close + 2] == ['::']:
+                    # A qualified path can start an argument with `<...>::`.
+                    index = close
+            index = self.ends.get(index, index) + 1
         if start < end:
             yield start, end
 

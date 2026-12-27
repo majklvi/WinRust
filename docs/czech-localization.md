@@ -176,7 +176,7 @@ python -B -X utf8 scripts/check-zh-tw.py
 
 Sestavení všech komponent a instalátoru pro revizi `d776c70a` prošlo
 na Windows s Rustem 1.95.0 a MSVC. Výstup je `target/release/plugin-launcher.exe`.
-Audit češtiny, 14 testů nástroje, kontrola tradiční čínštiny (Tchaj-wan) a
+Audit češtiny, 17 testů nástroje, kontrola tradiční čínštiny (Tchaj-wan) a
 `git diff --check` prošly. Kontrola generátoru reprodukovala všech 2 010
 řádků palet z uložených dat CLDR. Export a kontrolní import navrhly nula
 změn.
