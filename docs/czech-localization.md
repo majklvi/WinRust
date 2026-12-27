@@ -76,8 +76,9 @@ původních dvojic EN/PT widgetu.
   například `Okna: 3`, `Položky: 21` a `Soubory: 5`. Kalendář má české názvy
   měsíců a zkratky dnů od pondělí. Nadpis připomínek čte krátký formát data
   z Windows a při chybě použije `d. m. rrrr`. Hodiny čtou regionální formát z Windows.
-  Desetinná čísla u velikostí souborů, disků, aplikací a metrik Správce úloh
-  používají desetinný oddělovač podle Windows.
+  V češtině se velikosti souborů, disků a aplikací i metriky Správce úloh
+  zobrazují s desetinnou čárkou, pokud je nastavená ve Windows. Sdílený
+  formát velikostí tak v `rs-du` a WizTree zobrazí například `1,5 MB`.
 - Nabídka Start používá české zobrazované názvy zástupců WinTools, Nastavení
   WinRust, Klávesových zkratek WinRust a Aktualizace WinRust. Rozlišení
   zástupců a připnutých položek vychází z původních názvů a cest.
