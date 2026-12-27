@@ -3,6 +3,18 @@
 Výchozí revize je `9f0f3f6efa0f66d2989d54c808d37c9520e7a3d7` na `main`
 ve forku `majklvi/WinRust`. Konečné hodnoty popisují pracovní strom na této revizi.
 
+## Stav ke commitu `8a596850`
+
+Česká lokalizace je implementovaná na větvi `feat/czech-localization`.
+
+- **Audit prošel.** V 1 359 souborech Rustu eviduje 4 571 přeložených položek
+  a 10 zdůvodněných výjimek. Hlásí 0 chybějících překladů, 0 položek k ruční
+  kontrole a 0 validačních chyb. Prošlo všech 19 testů lokalizačního nástroje.
+- **Praktické testy ve Windows jsou odložené.** Zbývá ověřit instalátor,
+  hlavní panel, nabídku Start, Nastavení, Průzkumníka souborů, Správce úloh
+  a další komponenty. Ověření zahrnuje přepínání jazyků, zobrazení při
+  různém DPI, délku popisků a diakritiku.
+
 ## Pokrytí
 
 | Struktura | CS před | Chybělo | CS po | Chybí | Výjimky po |
