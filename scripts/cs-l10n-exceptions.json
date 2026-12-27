@@ -1,0 +1,12 @@
+{
+  "3a0d2edadf7ed19bdc931f7797f17f7cb82ee535927ec9c61fb9a50b7c2d7aba": "Installer component labels and warnings get Czech from the PLUGINS keys in tables.rs.",
+  "41854e3f868b61d8303a95dd3be38a7c9a380294a5f175733ec6bf465761c61b": "The installer already gets WinTools shortcut names from the WT_LINKS keys in tables.rs.",
+  "0bb7b84895d0f22709ef32a36c9cbaa11b32a15b3606627a6dbb306afdbc8cec": "Retired Explorer warning with the DoSvc change. The active PLUGINS warning no longer contains that step and has a Czech translation.",
+  "836cef16a36f1e67061e80f55e1f8b9f8391d98ee0f19059837e7d913185b36e": "WinTools labels get Czech from tables.rs before stripping the brand.",
+  "e45f1099f80e0025cfa05286b30b6cbb7c2075383e9d8e49ee7203dcff4b259f": "Accent color labels get Czech from the ACCENTS keys in tables.rs.",
+  "00c0f5f856b3b7af95d70abc86434eba9752b17835cf0d1518bf4cd467e33f4c": "Oxid link labels get Czech from the START_LINKS keys in tables.rs.",
+  "dd6f2e5a4295f0465762d9c26f97ff5b319c97892d6dc51e60ac6be356b33ccb": "Run suggestions get Czech from the KNOWN keys in tables.rs.",
+  "173fb641fa553a3eff96b1a3f114bd689e28edb81514a21acdd62a37dbf3622e": "Win+X menu labels get Czech from the WINX_TOOLS and WINX_POWER keys in tables.rs.",
+  "f23b3e7bbda65857ee4743e47522a73699520eb2928632b1d65d85c143a9e55f": "Oxid Start link labels get Czech from the START_LINKS keys in tables.rs.",
+  "61f03cd1e49fc24b564c6dfbb11fe2a6c1340469ef80791af0cec180df7d80e3": "WinTools window identities get their display labels from the TOOLS keys in tables.rs."
+}

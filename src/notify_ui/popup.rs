@@ -196,7 +196,8 @@ pub(super) fn show_custom_popup(version: &str) {
             }
         }
         let ex = WS_EX_TOPMOST | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE;
-        let hwnd = CreateWindowExW(ex, cls.as_ptr(), wide("WinRust Update").as_ptr(), WS_POPUP | WS_VISIBLE, x, y, w, h, null_mut(), null_mut(), hi, null());
+        let title = t!("WinRust Update", "WinRust Update", cs: "Aktualizace WinRust", tw: "WinRust Update");
+        let hwnd = CreateWindowExW(ex, cls.as_ptr(), wide(title).as_ptr(), WS_POPUP | WS_VISIBLE, x, y, w, h, null_mut(), null_mut(), hi, null());
         let corner: i32 = 2; // DWMWCP_ROUND on Win11 (harmlessly ignored on Win10)
         DwmSetWindowAttribute(hwnd, 33, (&corner as *const i32).cast(), 4);
         SetTimer(hwnd, TIMER_DISMISS, 20_000, None);

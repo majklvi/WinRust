@@ -10,12 +10,12 @@ pub(crate) fn size_text(b: u64) -> String {
         ..1_073_741_824 => (b as f64 / 1_048_576.0, "MB"),
         _ => (b as f64 / 1_073_741_824.0, "GB"),
     };
-    format!("{v:.1} {u}")
+    format!("{} {u}", winrust_common::numbers::display_decimal(v, 1))
 }
 
-/// "3 файла", "3 files", "3 ファイル", "3 arquivos", "3 个文件": Russian needs three forms, the others one.
-pub(crate) fn count_text(n: usize, ru: (&str, &str, &str), en: &str, ja: &str, pt: &str, zh: &str) -> String {
-    match winrust_common::lang!() {
+/// Format an integer count with the language’s noun forms.
+fn count_text(lang: winrust_common::Lang, n: usize, ru: (&str, &str, &str), [en, ja, pt, zh]: [&str; 4], cs: [&str; 3]) -> String {
+    match lang {
         winrust_common::Lang::Ru => format!("{n} {}", match (n % 10, n % 100) {
             (1, x) if x != 11 => ru.0,
             (2..=4, x) if !(12..=14).contains(&x) => ru.1,
@@ -115,33 +115,49 @@ pub(crate) fn count_text(n: usize, ru: (&str, &str, &str), en: &str, ja: &str, p
             };
             format!("{n} {}", match (n, n % 100) { (1, _) => forms.0, (2, _) => forms.1, (_, 3..=10) => forms.2, (_, 11..=99) => forms.3, _ => forms.0 })
         }
-        winrust_common::Lang::En | winrust_common::Lang::Cs => format!("{n} {en}{}", if n == 1 { "" } else { "s" }),
+        winrust_common::Lang::En => format!("{n} {en}{}", if n == 1 { "" } else { "s" }),
+        winrust_common::Lang::Cs => format!("{n} {}", winrust_common::czech_plural(n, cs)),
     }
 }
 
 pub(crate) fn files_text(n: usize) -> String {
-    count_text(n, ("файл", "файла", "файлов"), "file", "ファイル", "arquivo", "个文件")
+    count_text(winrust_common::lang!(), n, ("файл", "файла", "файлов"), ["file", "ファイル", "arquivo", "个文件"], ["soubor", "soubory", "souborů"])
 }
 
 pub(crate) fn items_text(n: usize) -> String {
-    count_text(n, ("элемент", "элемента", "элементов"), "item", "項目", "item", "个项目")
+    count_text(winrust_common::lang!(), n, ("элемент", "элемента", "элементов"), ["item", "項目", "item", "个项目"], ["položka", "položky", "položek"])
 }
 
 pub(crate) fn entries_text(n: usize) -> String {
-    count_text(n, ("запись", "записи", "записей"), "registry entry", "エントリ", "entrada", "个注册表项")
+    count_text(winrust_common::lang!(), n, ("запись", "записи", "записей"), ["registry entry", "エントリ", "entrada", "个注册表项"], ["záznam registru", "záznamy registru", "záznamů registru"])
 }
 
 pub(crate) fn results_text(n: usize) -> String {
-    count_text(n, ("результат", "результата", "результатов"), "result", "件", "resultado", "个结果")
+    count_text(winrust_common::lang!(), n, ("результат", "результата", "результатов"), ["result", "件", "resultado", "个结果"], ["výsledek", "výsledky", "výsledků"])
 }
-
 
 pub(crate) fn purge_working_hint(open: winrust_common::shortcuts::Shortcut, alt: winrust_common::shortcuts::Shortcut) -> String {
     let sc = if !open.is_none() { open } else { alt };
     if sc.is_none() {
-        winrust_common::t!("Esc скроет карточку; результат появится при следующем открытии поиска.", "Esc hides this card; the result waits until you open search again.", ar: "يخفي Esc هذه البطاقة؛ وتنتظر النتيجة حتى تفتح البحث مجددًا.", ja: "Esc でこのカードを閉じます。結果は次回検索を開いたときに表示されます。", pt: "Esc oculta este cartão; o resultado aparece na próxima vez que abrir a pesquisa.", zh: "按 Esc 隐藏此卡片，结果会在下次打开搜索时显示。", es: "Esc oculta esta tarjeta; el resultado espera hasta la próxima vez que abras la búsqueda.", de: "Esc blendet diese Karte aus; das Ergebnis erscheint beim nächsten Öffnen der Suche.", fr: "Échap masque cette fenêtre\u{00A0}; le résultat s’affichera à la prochaine ouverture de la recherche.", tr: "Esc bu kartı gizler; sonuç aramayı bir sonraki açışında görünür.", tw: "按 Esc 隱藏此卡片；結果將在下次開啟搜尋時顯示。", uk: "Esc приховає картку; результат з'явиться під час наступного відкриття пошуку.", pl: "Esc ukrywa tę kartę; wynik czeka, aż ponownie otworzysz wyszukiwanie.").into()
+        winrust_common::t!("Esc скроет карточку; результат появится при следующем открытии поиска.", "Esc hides this card; the result waits until you open search again.", cs: "Esc skryje kartu. Výsledek se zobrazí po dalším otevření vyhledávání.", ar: "يخفي Esc هذه البطاقة؛ وتنتظر النتيجة حتى تفتح البحث مجددًا.", ja: "Esc でこのカードを閉じます。結果は次回検索を開いたときに表示されます。", pt: "Esc oculta este cartão; o resultado aparece na próxima vez que abrir a pesquisa.", zh: "按 Esc 隐藏此卡片，结果会在下次打开搜索时显示。", es: "Esc oculta esta tarjeta; el resultado espera hasta la próxima vez que abras la búsqueda.", de: "Esc blendet diese Karte aus; das Ergebnis erscheint beim nächsten Öffnen der Suche.", fr: "Échap masque cette fenêtre\u{00A0}; le résultat s’affichera à la prochaine ouverture de la recherche.", tr: "Esc bu kartı gizler; sonuç aramayı bir sonraki açışında görünür.", tw: "按 Esc 隱藏此卡片；結果將在下次開啟搜尋時顯示。", uk: "Esc приховає картку; результат з'явиться під час наступного відкриття пошуку.", pl: "Esc ukrywa tę kartę; wynik czeka, aż ponownie otworzysz wyszukiwanie.").into()
     } else {
-        winrust_common::tf!("Esc скроет карточку; результат появится при следующем {}.", "Esc hides this card; the result waits for the next {}.", ar: "يخفي Esc هذه البطاقة؛ وتنتظر النتيجة {} التالية.", ja: "Esc でこのカードを閉じます。結果は次回の {} で表示されます。", pt: "Esc oculta este cartão; o resultado aparece no próximo {}.", zh: "按 Esc 隐藏此卡片，结果会在下次 {} 时显示。", es: "Esc oculta esta tarjeta; el resultado espera al próximo {}.", de: "Esc blendet diese Karte aus; das Ergebnis erscheint beim nächsten {}.", fr: "Échap masque cette fenêtre\u{00A0}; le résultat s’affichera au prochain {}.", tr: "Esc bu kartı gizler; sonucu sonraki {} açılışında görürsün.", tw: "按 Esc 隱藏此卡片；結果將在下次按下 {} 時顯示。", uk: "Esc приховає картку; результат з'явиться під час наступного {}.", pl: "Esc ukrywa tę kartę; wynik czeka na następne {}.", sc.format())
+        winrust_common::tf!("Esc скроет карточку; результат появится при следующем {}.", "Esc hides this card; the result waits for the next {}.", cs: "Esc skryje kartu. Výsledek se zobrazí, až znovu stisknete {}.", ar: "يخفي Esc هذه البطاقة؛ وتنتظر النتيجة {} التالية.", ja: "Esc でこのカードを閉じます。結果は次回の {} で表示されます。", pt: "Esc oculta este cartão; o resultado aparece no próximo {}.", zh: "按 Esc 隐藏此卡片，结果会在下次 {} 时显示。", es: "Esc oculta esta tarjeta; el resultado espera al próximo {}.", de: "Esc blendet diese Karte aus; das Ergebnis erscheint beim nächsten {}.", fr: "Échap masque cette fenêtre\u{00A0}; le résultat s’affichera au prochain {}.", tr: "Esc bu kartı gizler; sonucu sonraki {} açılışında görürsün.", tw: "按 Esc 隱藏此卡片；結果將在下次按下 {} 時顯示。", uk: "Esc приховає картку; результат з'явиться під час наступного {}.", pl: "Esc ukrywa tę kartę; wynik czeka na następne {}.", sc.format())
     }
 }
 
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use winrust_common::Lang;
+
+    #[test]
+    fn czech_search_counts_use_the_full_number_for_inflection() {
+        let files = |lang, n| count_text(lang, n, ("файл", "файла", "файлов"),
+            ["file", "ファイル", "arquivo", "个文件"], ["soubor", "soubory", "souborů"]);
+        for (n, label) in [(0, "0 souborů"), (1, "1 soubor"), (2, "2 soubory"), (5, "5 souborů"), (21, "21 souborů")] {
+            assert_eq!(files(Lang::Cs, n), label);
+        }
+        assert_eq!(files(Lang::En, 21), "21 files");
+        assert_eq!(files(Lang::Ru, 21), "21 файл");
+    }
+}

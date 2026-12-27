@@ -407,7 +407,7 @@ impl Scene {
 
     fn show_state(&mut self) {
         if self.toast.as_ref().is_some_and(|t| t.1 <= Instant::now()) { self.toast = None }
-        let s = self.toast.as_ref().map_or_else(|| if self.m.playing { t("Now playing", "Tocando agora") } else { t("Paused", "Em pausa") }.into(), |t| t.0.clone());
+        let s = self.toast.as_ref().map_or_else(|| if self.m.playing { t("Now playing", "Tocando agora", "Právě se přehrává") } else { t("Paused", "Em pausa", "Pozastaveno") }.into(), |t| t.0.clone());
         if s != self.state { self.state = s; self.dirty.text = true }
     }
 

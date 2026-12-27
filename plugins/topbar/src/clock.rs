@@ -60,6 +60,12 @@ thread_local! {
 
 pub(super) fn clear_clock_date() { CLOCK_DATE.with_borrow_mut(|last| *last = None); }
 
+pub(super) fn short_date_for(t: &SYSTEMTIME, locale: u32) -> Option<String> {
+    let mut buf = [0u16; 40];
+    let len = unsafe { GetDateFormatW(locale, 1, t, null(), buf.as_mut_ptr(), buf.len() as i32) }; // DATE_SHORTDATE
+    (len > 1).then(|| String::from_utf16_lossy(&buf[..len as usize - 1]))
+}
+
 /// Time and date of a SYSTEMTIME; `h24` formats the time as HH:mm, whatever the locale's short time looks like.
 /// `secs` adds the seconds for either bar style.
 pub(super) unsafe fn clock_texts_for(t: &SYSTEMTIME, locale: u32, h24: bool, secs: bool) -> (String, String) {
@@ -77,10 +83,7 @@ pub(super) unsafe fn clock_texts_for(t: &SYSTEMTIME, locale: u32, h24: bool, sec
         if let Some((_, text)) = last.as_ref().filter(|(day, _)| *day == key) {
             return text.clone();
         }
-        let mut b = [0u16; 40];
-        let m = GetDateFormatW(locale, 1, t, null(), b.as_mut_ptr(), 40); // DATE_SHORTDATE
-        if m <= 1 { return String::new(); }
-        let text = String::from_utf16_lossy(&b[..m as usize - 1]);
+        let Some(text) = short_date_for(t, locale) else { return String::new(); };
         *last = Some((key, text.clone()));
         text
     });

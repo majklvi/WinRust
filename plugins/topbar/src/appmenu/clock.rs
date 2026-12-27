@@ -8,9 +8,14 @@ pub(crate) fn wstr_of(w: &[u16]) -> String {
 
 /// "1 окно", "3 окна", "5 окон"; "1 window", "2 windows"; "3 个窗口" (no plural in Chinese).
 pub(crate) fn windows_ru(n: usize) -> String {
+    windows_text(n, lang!())
+}
+
+fn windows_text(n: usize, lang: i18n::Lang) -> String {
     use i18n::Lang;
-    let w = match lang!() {
-        Lang::En | Lang::Cs => if n == 1 { "window" } else { "windows" },
+    let w = match lang {
+        Lang::En => if n == 1 { "window" } else { "windows" },
+        Lang::Cs => i18n::czech_plural(n, ["okno", "okna", "oken"]),
         Lang::Pt => if n == 1 { "janela" } else { "janelas" },
         Lang::Ja => "ウィンドウ",
         Lang::Zh => "个窗口",
@@ -49,11 +54,11 @@ pub(crate) fn windows_ru(n: usize) -> String {
 /// Right-click menu of the clock: the date and time and the notification settings (#126), opening at screen x `cx`.
 pub(crate) unsafe fn clock_menu(cx: i32) {
     let mut items = vec![
-        fly::MItem::new(t!("Настройка даты и времени", "Adjust date and time", ar: "ضبط التاريخ والوقت", ja: "日付と時刻を調整する", pt: "Ajustar data e hora", es: "Ajustar fecha y hora", de: "Datum und Uhrzeit anpassen", fr: "Régler la date et l’heure", tr: "Tarih ve saati ayarla", tw: "調整日期和時間", zh: "调整日期和时间", uk: "Налаштування дати й часу", pl: "Dostosuj datę i godzinę")),
-        fly::MItem::new(t!("Параметры уведомлений", "Notification settings", ar: "إعدادات الإشعارات", ja: "通知の設定", pt: "Configurações de notificação", es: "Configuración de notificaciones", de: "Benachrichtigungseinstellungen", fr: "Paramètres des notifications", tr: "Bildirim ayarları", tw: "通知設定", zh: "通知设置", uk: "Параметри сповіщень", pl: "Ustawienia powiadomień")),
+        fly::MItem::new(t!("Настройка даты и времени", "Adjust date and time", cs: "Upravit datum a čas", ar: "ضبط التاريخ والوقت", ja: "日付と時刻を調整する", pt: "Ajustar data e hora", es: "Ajustar fecha y hora", de: "Datum und Uhrzeit anpassen", fr: "Régler la date et l’heure", tr: "Tarih ve saati ayarla", tw: "調整日期和時間", zh: "调整日期和时间", uk: "Налаштування дати й часу", pl: "Dostosuj datę i godzinę")),
+        fly::MItem::new(t!("Параметры уведомлений", "Notification settings", cs: "Nastavení oznámení", ar: "إعدادات الإشعارات", ja: "通知の設定", pt: "Configurações de notificação", es: "Configuración de notificaciones", de: "Benachrichtigungseinstellungen", fr: "Paramètres des notifications", tr: "Bildirim ayarları", tw: "通知設定", zh: "通知设置", uk: "Параметри сповіщень", pl: "Ustawienia powiadomień")),
     ];
     if !mac() {
-        items.push(fly::MItem::new(t!("Показывать секунды", "Show seconds", ar: "إظهار الثواني", ja: "秒を表示", pt: "Mostrar segundos", zh: "显示秒数", es: "Mostrar segundos", de: "Sekunden anzeigen", fr: "Afficher les secondes", tr: "Saniyeleri göster", tw: "顯示秒數", ko: "초 표시", uk: "Показувати секунди", pl: "Pokaż sekundy")).on(settings::clock_format::seconds()));
+        items.push(fly::MItem::new(t!("Показывать секунды", "Show seconds", cs: "Zobrazovat sekundy", ar: "إظهار الثواني", ja: "秒を表示", pt: "Mostrar segundos", zh: "显示秒数", es: "Mostrar segundos", de: "Sekunden anzeigen", fr: "Afficher les secondes", tr: "Saniyeleri göster", tw: "顯示秒數", ko: "초 표시", uk: "Показувати секунди", pl: "Pokaż sekundy")).on(settings::clock_format::seconds()));
     }
     fly::menu(cx, None, items, |i| {
         if i == 0 {
@@ -65,4 +70,16 @@ pub(crate) unsafe fn clock_menu(cx: i32) {
             open(&wide("ms-settings:notifications"));
         }
     });
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn czech_window_counts() {
+        for (n, label) in [(0, "0 oken"), (1, "1 okno"), (2, "2 okna"), (4, "4 okna"), (5, "5 oken"), (11, "11 oken"), (21, "21 oken")] {
+            assert_eq!(windows_text(n, i18n::Lang::Cs), label);
+        }
+    }
 }

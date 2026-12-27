@@ -51,18 +51,18 @@ pub(super) fn push_mru(v: &mut Vec<&'static str>, ch: &'static str) {
 
 #[cfg(test)]
 pub(super) fn filter_items(sym_mode: bool, cat: u8, query: &str, mru: &[&'static str]) -> Vec<&'static str> {
-    filter_localized(sym_mode, cat, query, mru, lang!() == winrust_common::Lang::ZhTw)
+    filter_localized(sym_mode, cat, query, mru, lang!())
 }
 
-pub(super) fn filter_localized(sym_mode: bool, cat: u8, query: &str, mru: &[&'static str], tw: bool) -> Vec<&'static str> {
-    let q = query.trim().to_ascii_lowercase();
-    let pool = if sym_mode { SYMBOLS } else { EMOJIS };
+pub(super) fn filter_localized(sym_mode: bool, cat: u8, query: &str, mru: &[&'static str], lang: Lang) -> Vec<&'static str> {
+    let q = if lang == Lang::Cs { query.trim().to_lowercase() } else { query.trim().to_ascii_lowercase() };
+    let (pool, labels) = (if sym_mode { SYMBOLS } else { EMOJIS }, localized_labels(sym_mode, lang));
     if !q.is_empty() {
         return pool
             .iter()
             .enumerate()
             .filter(|(i, e)| q.split_whitespace().all(|word| e.name.contains(word) || e.kw.contains(word) ||
-                (tw && labels_tw(sym_mode).get(*i).is_some_and(|(_, name, kw)| name.contains(word) || kw.contains(word)))))
+                labels.get(*i).is_some_and(|(_, name, kw)| name.contains(word) || kw.contains(word))))
             .map(|(_, e)| e.ch)
             .collect();
     }
@@ -181,8 +181,9 @@ pub(super) unsafe fn pick_char(ch: &'static str) {
 }
 
 pub(super) fn entry_name(sym_mode: bool, ch: &str) -> &'static str {
-    if lang!() == winrust_common::Lang::ZhTw {
-        return labels_tw(sym_mode).iter().find(|e| e.0 == ch).map(|e| e.1).unwrap_or("");
+    let labels = localized_labels(sym_mode, lang!());
+    if !labels.is_empty() {
+        return labels.iter().find(|e| e.0 == ch).map(|e| e.1).unwrap_or("");
     }
     let pool = if sym_mode { SYMBOLS } else { EMOJIS };
     pool.iter().find(|e| e.ch == ch).map(|e| e.name).unwrap_or("")
@@ -193,11 +194,11 @@ struct ItemCache {
     sym_mode: bool,
     cat: u8,
     query: String,
-    tw: bool,
+    language: Lang,
     items: Rc<[&'static str]>,
 }
 
-fn cached_items(sym_mode: bool, cat: u8, query: &str, mru: &[&'static str], tw: bool) -> Rc<[&'static str]> {
+fn cached_items(sym_mode: bool, cat: u8, query: &str, mru: &[&'static str], language: Lang) -> Rc<[&'static str]> {
     thread_local! {
         static CACHE: RefCell<Option<ItemCache>> = const { RefCell::new(None) };
     }
@@ -205,21 +206,20 @@ fn cached_items(sym_mode: bool, cat: u8, query: &str, mru: &[&'static str], tw: 
     let recent = !sym_mode && cat == 0 && query.is_empty();
     CACHE.with_borrow_mut(|cache| {
         if let Some(last) = cache.as_ref() {
-            if last.sym_mode == sym_mode && last.cat == cat && last.tw == tw
+            if last.sym_mode == sym_mode && last.cat == cat && last.language == language
                 && last.query.eq_ignore_ascii_case(query) && (!recent || last.items.as_ref() == mru)
             {
                 return Rc::clone(&last.items);
             }
         }
-        let items: Rc<[_]> = filter_localized(sym_mode, cat, query, mru, tw).into_iter().filter(|ch| sym_mode || super::font::has(ch)).collect();
-        *cache = Some(ItemCache { sym_mode, cat, query: query.to_owned(), tw, items: Rc::clone(&items) });
+        let items: Rc<[_]> = filter_localized(sym_mode, cat, query, mru, language).into_iter().filter(|ch| sym_mode || super::font::has(ch)).collect();
+        *cache = Some(ItemCache { sym_mode, cat, query: query.to_owned(), language, items: Rc::clone(&items) });
         items
     })
 }
 
 pub(super) fn current_items() -> Rc<[&'static str]> {
-    let tw = lang!() == winrust_common::Lang::ZhTw;
-    QUERY.with_borrow(|q| MRU.with_borrow(|mru| cached_items(SYM_MODE.get(), CAT.get(), q, mru, tw)))
+    QUERY.with_borrow(|q| MRU.with_borrow(|mru| cached_items(SYM_MODE.get(), CAT.get(), q, mru, lang!())))
 }
 
 pub(super) unsafe fn draw_color_emojis(mem: HDC, rc: &RECT, draws: &[(&str, RECT, bool, u32)]) -> bool {
@@ -304,10 +304,10 @@ mod cache_tests {
 
     #[test]
     fn reuses_equivalent_searches_and_refreshes_changed_inputs() {
-        let first = cached_items(false, 1, " Crab ", &[], false);
-        assert!(Rc::ptr_eq(&first, &cached_items(false, 1, "crab", &[], false)));
-        assert!(cached_items(false, 1, "螃蟹", &[], false).is_empty());
-        assert!(cached_items(false, 1, "螃蟹", &[], true).contains(&"🦀"));
+        let first = cached_items(false, 1, " Crab ", &[], Lang::En);
+        assert!(Rc::ptr_eq(&first, &cached_items(false, 1, "crab", &[], Lang::En)));
+        assert!(cached_items(false, 1, "螃蟹", &[], Lang::En).is_empty());
+        assert!(cached_items(false, 1, "螃蟹", &[], Lang::ZhTw).contains(&"🦀"));
         assert!(first.contains(&"🦀"));
 
         for (sym, cat, mru) in [
@@ -315,7 +315,7 @@ mod cache_tests {
             (false, 0, &["👍", "🔥"]), (true, 0, &["👍", "🔥"]),
         ] {
             let all = filter_items(sym, cat, "", mru);
-            assert_eq!(cached_items(sym, cat, "", mru, false).to_vec(), all.into_iter().filter(|ch| sym || crate::emoji::font::has(ch)).collect::<Vec<_>>());
+            assert_eq!(cached_items(sym, cat, "", mru, Lang::En).to_vec(), all.into_iter().filter(|ch| sym || crate::emoji::font::has(ch)).collect::<Vec<_>>());
         }
     }
 }

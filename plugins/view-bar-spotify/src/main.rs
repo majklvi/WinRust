@@ -5,10 +5,24 @@ mod app; mod backdrop; mod bars; mod clip; mod cover; mod customize; mod design;
 use std::{io::Write, sync::OnceLock};
 use windows::{Win32::{Globalization::GetUserDefaultUILanguage, System::Threading::*, UI::HiDpi::*}, core::*};
 
-/// Portugues quando o Windows esta em portugues; ingles no resto.
-pub fn t<'a>(en: &'a str, pt: &'a str) -> &'a str {
+/// Tcheco quando o WinRust usa cs. Nos demais casos, segue o idioma do Windows.
+pub fn t<'a>(en: &'a str, pt: &'a str, cs: &'a str) -> &'a str {
     static PT: OnceLock<bool> = OnceLock::new();
-    if *PT.get_or_init(|| unsafe { GetUserDefaultUILanguage() } & 0x3FF == 0x16) { pt } else { en }
+    let portuguese = *PT.get_or_init(|| unsafe { GetUserDefaultUILanguage() } & 0x3FF == 0x16);
+    label_for(winrust_common::lang!(), portuguese, [en, pt, cs])
+}
+
+fn label_for(lang: winrust_common::Lang, portuguese: bool, [en, pt, cs]: [&str; 3]) -> &str {
+    match lang {
+        winrust_common::Lang::Cs => cs,
+        _ if portuguese => pt,
+        _ => en,
+    }
+}
+
+fn volume_label(percent: f64, full: bool) -> String {
+    let label = if full { t("Volume ", "Volume ", "Hlasitost ") } else { "" };
+    format!("{label}{percent:.0}{}", t("%", "%", " %"))
 }
 
 /// errors.log ao lado do programa, no maximo uns 64 KB. So o lugar do erro, nunca nome de musica ou de pasta.
@@ -40,4 +54,19 @@ fn main() {
         std::process::exit(1);
     }));
     if let Err(e) = back.map_or_else(app::run, backdrop::run) { log(&format!("start {:?}", e.code())) }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use winrust_common::Lang;
+
+    #[test]
+    fn czech_uses_winrust_language_and_keeps_en_pt_fallback() {
+        let labels = ["Off", "Desligado", "Vypnuto"];
+        assert_eq!(label_for(Lang::Cs, false, labels), "Vypnuto");
+        assert_eq!(label_for(Lang::Cs, true, labels), "Vypnuto");
+        assert_eq!(label_for(Lang::En, false, labels), "Off");
+        assert_eq!(label_for(Lang::En, true, labels), "Desligado");
+    }
 }

@@ -87,16 +87,35 @@ pub(crate) fn pv_install() -> Result<(), String> {
     // Keep the import in the protected staging directory. A pre-existing register.reg can belong to someone else.
     with_payload(&[], |dir| {
         let f = dir.join("register.reg");
-        fs::write(&f, pv_registration()).map_err(|e| format!("{}: {e}", f.display()))?;
+        fs::write(&f, pv_registration_bytes()).map_err(|e| format!("{}: {e}", f.display()))?;
         run("reg", &["import", &f.display().to_string()])
     })
 }
 
 pub(super) fn pv_registration() -> String {
+    pv_registration_text("Picture", "Fast picture viewer")
+}
+
+fn pv_registration_bytes() -> Vec<u8> {
+    if lang!() != i18n::Lang::Cs {
+        return pv_registration().into_bytes();
+    }
+    // The existing labels are the fallback for every language outside Czech.
+    let text = pv_registration_text(
+        t!("Picture", "Picture", cs: "Obrázek", tw: "Picture"),
+        t!("Fast picture viewer", "Fast picture viewer", cs: "Rychlý prohlížeč fotek", tw: "Fast picture viewer"),
+    );
+    [0xff, 0xfe].into_iter().chain(text.encode_utf16().flat_map(u16::to_le_bytes)).collect()
+}
+
+// ApplicationName must match the value name under RegisteredApplications.
+fn pv_registration_text(kind: &str, description: &str) -> String {
+    let escape = |s: &str| s.replace('\\', r"\\").replace('"', r#"\""#);
+    let (kind, description) = (escape(kind), escape(description));
     let exe = pv_dir().join("photoview.exe").display().to_string().replace('\\', r"\\");
     let mut reg = format!(
-        "Windows Registry Editor Version 5.00\r\n\r\n[HKEY_LOCAL_MACHINE\\SOFTWARE\\Classes\\{PV_PROG}]\r\n@=\"Picture\"\r\n\r\n[HKEY_LOCAL_MACHINE\\SOFTWARE\\Classes\\{PV_PROG}\\shell\\open\\command]\r\n@=\"\\\"{exe}\\\" \\\"%1\\\"\"\r\n\r\n\
-         [HKEY_LOCAL_MACHINE\\SOFTWARE\\WinRust\\PhotoView\\Capabilities]\r\n\"ApplicationName\"=\"{PV_APP}\"\r\n\"ApplicationDescription\"=\"Fast picture viewer\"\r\n\r\n[HKEY_LOCAL_MACHINE\\SOFTWARE\\WinRust\\PhotoView\\Capabilities\\FileAssociations]\r\n"
+        "Windows Registry Editor Version 5.00\r\n\r\n[HKEY_LOCAL_MACHINE\\SOFTWARE\\Classes\\{PV_PROG}]\r\n@=\"{kind}\"\r\n\r\n[HKEY_LOCAL_MACHINE\\SOFTWARE\\Classes\\{PV_PROG}\\shell\\open\\command]\r\n@=\"\\\"{exe}\\\" \\\"%1\\\"\"\r\n\r\n\
+         [HKEY_LOCAL_MACHINE\\SOFTWARE\\WinRust\\PhotoView\\Capabilities]\r\n\"ApplicationName\"=\"{PV_APP}\"\r\n\"ApplicationDescription\"=\"{description}\"\r\n\r\n[HKEY_LOCAL_MACHINE\\SOFTWARE\\WinRust\\PhotoView\\Capabilities\\FileAssociations]\r\n"
     );
     for e in PV_EXTS {
         reg += &format!("\".{e}\"=\"{PV_PROG}\"\r\n");

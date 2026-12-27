@@ -117,6 +117,11 @@ pub(super) unsafe fn cal_clock_time(t: &SYSTEMTIME) -> String {
     }
 }
 
+pub(super) fn reminder_short_date((year, month, day): (i32, i32, i32)) -> String {
+    let t = SYSTEMTIME { wYear: year as u16, wMonth: month as u16, wDay: day as u16, ..Default::default() };
+    crate::clock::short_date_for(&t, 0x0400).unwrap_or_else(|| format!("{day}. {month}. {year}"))
+}
+
 /// Full localized date line shown under the Calendar live clock.
 pub(super) unsafe fn cal_clock_date(t: &SYSTEMTIME) -> String {
     let mut buf = [0u16; 80];

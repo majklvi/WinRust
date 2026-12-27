@@ -170,7 +170,7 @@ pub(crate) fn submit_custom(input: &str) -> Result<Option<String>, String> {
 }
 
 fn applying_msg() -> &'static str {
-    t!("Применение DNS…", "Applying DNS…", ar: "جارٍ تطبيق DNS…", ja: "DNS を適用中…", pt: "Aplicando DNS…", zh: "正在应用 DNS…", cs: "Používání DNS…", es: "Aplicando DNS…", de: "DNS wird angewendet…", fr: "Application du DNS…", tr: "DNS uygulanıyor…", tw: "正在套用 DNS…", ko: "DNS 적용 중…", uk: "Застосування DNS…", pl: "Stosowanie DNS…")
+    t!("Применение DNS…", "Applying DNS…", ar: "جارٍ تطبيق DNS…", ja: "DNS を適用中…", pt: "Aplicando DNS…", zh: "正在应用 DNS…", cs: "Nastavování DNS…", es: "Aplicando DNS…", de: "DNS wird angewendet…", fr: "Application du DNS…", tr: "DNS uygulanıyor…", tw: "正在套用 DNS…", ko: "DNS 적용 중…", uk: "Застосування DNS…", pl: "Stosowanie DNS…")
 }
 
 fn dispatch_apply(if_index: u32, adapter_name: String, config: DnsConfig) {

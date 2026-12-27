@@ -42,8 +42,8 @@ pub fn pick_image() {
     let file = unsafe {
         (|| -> Result<String> {
             let d: IFileOpenDialog = CoCreateInstance(&FileOpenDialog, None, CLSCTX_INPROC_SERVER)?;
-            d.SetTitle(&HSTRING::from(t("Choose a picture", "Escolha uma imagem")))?;
-            let name = HSTRING::from(t("Pictures", "Imagens"));
+            d.SetTitle(&HSTRING::from(t("Choose a picture", "Escolha uma imagem", "Vybrat obrázek")))?;
+            let name = HSTRING::from(t("Pictures", "Imagens", "Obrázky"));
             d.SetFileTypes(&[COMDLG_FILTERSPEC { pszName: PCWSTR(name.as_ptr()), pszSpec: w!("*.jpg;*.jpeg;*.png;*.bmp;*.webp;*.gif;*.tif;*.tiff") }])?;
             d.Show(hwnd())?;
             let p = d.GetResult()?.GetDisplayName(SIGDN_FILESYSPATH)?;
@@ -72,7 +72,7 @@ pub fn open() {
         RegisterClassW(&WNDCLASSW { lpfnWndProc: Some(proc), hInstance: inst.into(), lpszClassName: CLASS, hCursor: LoadCursorW(None, IDC_ARROW).unwrap_or_default(), ..Default::default() });
         let mut room = RECT::default();
         let _ = SystemParametersInfoW(SPI_GETWORKAREA, 0, Some(&mut room as *mut _ as _), SYSTEM_PARAMETERS_INFO_UPDATE_FLAGS(0));
-        let title = HSTRING::from(t("View Bar Spotify · Customize", "View Bar Spotify · Personalizar"));
+        let title = HSTRING::from(t("View Bar Spotify · Customize", "View Bar Spotify · Personalizar", "View Bar Spotify · Přizpůsobení"));
         let Ok(h) = CreateWindowExW(WINDOW_EX_STYLE(0), CLASS, &title, WS_OVERLAPPEDWINDOW, room.left, room.top, 100, 100, None, None, Some(inst.into()), None) else { return };
         let (Ok(g), scale) = (Gfx::new(), GetDpiForWindow(h) as f64 / 96.0) else { let _ = DestroyWindow(h); return };
         let dark = dword(w!("Software\\Microsoft\\Windows\\CurrentVersion\\Themes\\Personalize"), w!("AppsUseLightTheme")) == Some(0);
@@ -91,51 +91,51 @@ pub fn open() {
 
 fn items() -> Vec<Item> {
     use Kind::*;
-    let i = |kind: Kind, en: &'static str, pt: &'static str| Item { kind, name: t(en, pt), y: 0.0, h: 0.0 };
-    let l = |v: &[(&'static str, &'static str, &'static str)]| v.iter().map(|(e, p, k)| (t(e, p), *k)).collect::<List>();
+    let i = |kind: Kind, name| Item { kind, name, y: 0.0, h: 0.0 };
+    let l = |v: &[(&'static str, &'static str)]| v.to_vec();
     vec![
-        i(Note, "With the 3D backdrop on, changes show on the desktop right away. Minimize other windows to watch them.", "Com o fundo 3D ligado, as mudanças aparecem na hora na área de trabalho. Minimize as outras janelas para acompanhar."),
-        i(Head, "General", "Geral"),
-        i(Choice("fundo", l(&[("Off", "Desligado", "desligado"), ("Calm", "Calmo", "calmo"), ("Strong", "Forte", "forte"), ("Still", "Parado", "parado")])), "3D backdrop", "Fundo 3D"),
-        i(Auto, "Color", "Cor"),
-        i(Dots, "", ""),
-        i(Write("fundo_cor", 7), "Color code", "Código da cor"),
-        i(Push(Run::Places), "Reset positions", "Voltar tudo ao lugar padrão"),
-        i(Head, "Background", "Papel de parede"),
-        i(Choice("fundo_tipo", SCENERIES.iter().zip(["paisagem", "imagem", "capa", "original"]).map(|(s, k)| (t(s.0, s.1), k)).collect()), "Type", "Tipo"),
-        i(Push(Run::Pick), "Choose picture…", "Escolher imagem…"),
-        i(Choice("fundo_ajuste", l(&[("Fill the screen", "Preencher a tela", "preencher"), ("Show it whole", "Mostrar inteira", "ajustar"), ("Actual size", "Tamanho real", "real")])), "Picture size", "Tamanho da imagem"),
-        i(Num("fundo_escurecer", 0, 0, 90), "Darken", "Escurecer"),
-        i(Num("fundo_desfoque", 0, 0, 100), "Blur", "Desfocar"),
-        i(Head, "Track title", "Nome da música"),
-        i(Note, "With the effect off, the title, ring and spheres are hidden.", "Com o efeito desligado, o nome, o anel e as esferas somem."),
-        i(Choice("fundo_efeito", TITLES.iter().zip(["desligado", "neon", "chama", "cromado", "rodizio"]).map(|(s, k)| (t(s.0, s.1), k)).collect()), "Effect", "Efeito"),
-        i(Num("nome_tamanho", 100, 50, 130), "Size", "Tamanho"),
-        i(Num("nome_x", 0, -50, 50), "Left / right", "Esquerda / direita"),
-        i(Num("nome_y", 0, -50, 50), "Up / down", "Cima / baixo"),
-        i(Num("ritmo", 100, 0, 150), "Glow with the music", "Brilho no ritmo"),
-        i(Switch("esferas"), "Metal spheres", "Esferas de metal"),
-        i(Switch("anel"), "Spinning ring", "Anel girando"),
-        i(Num("anel_velocidade", 100, 0, 300), "Ring speed", "Velocidade do anel"),
-        i(Write("anel_texto", 60), "Ring text", "Texto do anel"),
-        i(Note, "Empty: artist and album", "Vazio: artista e álbum"),
-        i(Head, "Music video", "Clipe da música"),
-        i(Note, "The full video shows here while Spotify plays it: choose Switch to video in Spotify and keep its window open, not minimized. For a sharp picture, Spotify's miniplayer opens by itself and stays out of sight. Otherwise a preview of about 30 seconds plays, from Apple Music, when there is one. With the backdrop on Still, no video plays.", "O clipe inteiro aparece aqui enquanto o Spotify o toca: escolha Mudar para vídeo no Spotify e deixe a janela dele aberta, sem minimizar. Para a imagem ficar nítida, o miniplayer do Spotify abre sozinho e fica fora da vista. Sem isso, entra uma prévia de uns 30 segundos, da Apple Music, quando houver. Com o fundo Parado, nenhum clipe toca."),
-        i(Switch("clipe"), "Show videos", "Mostrar clipes"),
-        i(Num("clipe_escurecer", 72, 0, 90), "Darken", "Escurecer"),
-        i(Num("clipe_cor", 20, 0, 100), "Album color", "Cor da capa"),
-        i(Num("clipe_fumaca", 80, 0, 100), "Edge smoke", "Fumaça nas bordas"),
-        i(Head, "Player panel", "Painel do player"),
-        i(Switch("painel"), "Show", "Mostrar"),
-        i(Num("painel_tamanho", 100, 60, 170), "Size", "Tamanho"),
-        i(Num("painel_solidez", 100, 15, 100), "Opacity", "Opacidade"),
-        i(Note, "Drag the panel on the desktop to move it.", "Para mover, arraste o painel na área de trabalho."),
-        i(Head, "Clock", "Relógio"),
-        i(Choice("relogio", l(&[("Bottom right", "Inferior direito", "inferiordireito"), ("Bottom left", "Inferior esquerdo", "inferioresquerdo"), ("Top right", "Superior direito", "superiordireito"), ("Top left", "Superior esquerdo", "superioresquerdo"), ("Hidden", "Oculto", "oculto")])), "Corner", "Canto"),
-        i(Num("relogio_tamanho", 100, 50, 200), "Size", "Tamanho"),
-        i(Head, "", ""),
-        i(Push(Run::Restore), "Restore defaults", "Restaurar o padrão"),
-        i(Note, "Keeps your background, your picture and whether videos show.", "Mantém o papel de parede, a sua imagem e a escolha de mostrar clipes."),
+        i(Note, t("With the 3D backdrop on, changes show on the desktop right away. Minimize other windows to watch them.", "Com o fundo 3D ligado, as mudanças aparecem na hora na área de trabalho. Minimize as outras janelas para acompanhar.", "Při zapnutém 3D pozadí se změny projeví na ploše ihned. Plochu uvidíte po minimalizaci ostatních oken.")),
+        i(Head, t("General", "Geral", "Obecné")),
+        i(Choice("fundo", l(&[(t("Off", "Desligado", "Vypnuto"), "desligado"), (t("Calm", "Calmo", "Jemné"), "calmo"), (t("Strong", "Forte", "Výrazné"), "forte"), (t("Still", "Parado", "Nehybné"), "parado")])), t("3D backdrop", "Fundo 3D", "3D pozadí")),
+        i(Auto, t("Color", "Cor", "Barva")),
+        i(Dots, ""),
+        i(Write("fundo_cor", 7), t("Color code", "Código da cor", "Kód barvy")),
+        i(Push(Run::Places), t("Reset positions", "Voltar tudo ao lugar padrão", "Obnovit výchozí polohy")),
+        i(Head, t("Background", "Papel de parede", "Pozadí")),
+        i(Choice("fundo_tipo", SCENERIES.iter().zip(["paisagem", "imagem", "capa", "original"]).map(|(s, k)| (t(s.0, s.1, s.2), k)).collect()), t("Type", "Tipo", "Typ")),
+        i(Push(Run::Pick), t("Choose picture…", "Escolher imagem…", "Vybrat obrázek…")),
+        i(Choice("fundo_ajuste", l(&[(t("Fill the screen", "Preencher a tela", "Vyplnit obrazovku"), "preencher"), (t("Show it whole", "Mostrar inteira", "Zobrazit celý obrázek"), "ajustar"), (t("Actual size", "Tamanho real", "Skutečná velikost"), "real")])), t("Picture size", "Tamanho da imagem", "Velikost obrázku")),
+        i(Num("fundo_escurecer", 0, 0, 90), t("Darken", "Escurecer", "Ztmavení")),
+        i(Num("fundo_desfoque", 0, 0, 100), t("Blur", "Desfocar", "Rozostření")),
+        i(Head, t("Track title", "Nome da música", "Název skladby")),
+        i(Note, t("With the effect off, the title, ring and spheres are hidden.", "Com o efeito desligado, o nome, o anel e as esferas somem.", "Při vypnutém efektu se název, prstenec a koule skryjí.")),
+        i(Choice("fundo_efeito", TITLES.iter().zip(["desligado", "neon", "chama", "cromado", "rodizio"]).map(|(s, k)| (t(s.0, s.1, s.2), k)).collect()), t("Effect", "Efeito", "Efekt")),
+        i(Num("nome_tamanho", 100, 50, 130), t("Size", "Tamanho", "Velikost")),
+        i(Num("nome_x", 0, -50, 50), t("Left / right", "Esquerda / direita", "Vlevo / vpravo")),
+        i(Num("nome_y", 0, -50, 50), t("Up / down", "Cima / baixo", "Nahoru / dolů")),
+        i(Num("ritmo", 100, 0, 150), t("Glow with the music", "Brilho no ritmo", "Záře do rytmu hudby")),
+        i(Switch("esferas"), t("Metal spheres", "Esferas de metal", "Kovové koule")),
+        i(Switch("anel"), t("Spinning ring", "Anel girando", "Otáčející se prstenec")),
+        i(Num("anel_velocidade", 100, 0, 300), t("Ring speed", "Velocidade do anel", "Rychlost otáčení prstence")),
+        i(Write("anel_texto", 60), t("Ring text", "Texto do anel", "Text na prstenci")),
+        i(Note, t("Empty: artist and album", "Vazio: artista e álbum", "Při prázdném poli se zobrazí interpret a album")),
+        i(Head, t("Music video", "Clipe da música", "Hudební videoklip")),
+        i(Note, t("The full video shows here while Spotify plays it: choose Switch to video in Spotify and keep its window open, not minimized. For a sharp picture, Spotify's miniplayer opens by itself and stays out of sight. Otherwise a preview of about 30 seconds plays, from Apple Music, when there is one. With the backdrop on Still, no video plays.", "O clipe inteiro aparece aqui enquanto o Spotify o toca: escolha Mudar para vídeo no Spotify e deixe a janela dele aberta, sem minimizar. Para a imagem ficar nítida, o miniplayer do Spotify abre sozinho e fica fora da vista. Sem isso, entra uma prévia de uns 30 segundos, da Apple Music, quando houver. Com o fundo Parado, nenhum clipe toca.", "Celý videoklip se zobrazí, dokud ho Spotify přehrává. Ve Spotify zvolte „Přepnout na video“ a nechte okno otevřené. Nemá být minimalizované. Kvůli ostřejšímu obrazu se na pozadí automaticky otevře minipřehrávač Spotify. Jinak se přehraje přibližně 30sekundová ukázka z Apple Music, pokud je dostupná. S nehybným pozadím se video nepřehrává.")),
+        i(Switch("clipe"), t("Show videos", "Mostrar clipes", "Zobrazovat videoklipy")),
+        i(Num("clipe_escurecer", 72, 0, 90), t("Darken", "Escurecer", "Ztmavení")),
+        i(Num("clipe_cor", 20, 0, 100), t("Album color", "Cor da capa", "Barva obalu alba")),
+        i(Num("clipe_fumaca", 80, 0, 100), t("Edge smoke", "Fumaça nas bordas", "Kouř u okrajů")),
+        i(Head, t("Player panel", "Painel do player", "Panel přehrávače")),
+        i(Switch("painel"), t("Show", "Mostrar", "Zobrazit")),
+        i(Num("painel_tamanho", 100, 60, 170), t("Size", "Tamanho", "Velikost")),
+        i(Num("painel_solidez", 100, 15, 100), t("Opacity", "Opacidade", "Neprůhlednost")),
+        i(Note, t("Drag the panel on the desktop to move it.", "Para mover, arraste o painel na área de trabalho.", "Panel přesunete přetažením po ploše.")),
+        i(Head, t("Clock", "Relógio", "Hodiny")),
+        i(Choice("relogio", l(&[(t("Bottom right", "Inferior direito", "Vpravo dole"), "inferiordireito"), (t("Bottom left", "Inferior esquerdo", "Vlevo dole"), "inferioresquerdo"), (t("Top right", "Superior direito", "Vpravo nahoře"), "superiordireito"), (t("Top left", "Superior esquerdo", "Vlevo nahoře"), "superioresquerdo"), (t("Hidden", "Oculto", "Skryté"), "oculto")])), t("Corner", "Canto", "Roh")),
+        i(Num("relogio_tamanho", 100, 50, 200), t("Size", "Tamanho", "Velikost")),
+        i(Head, ""),
+        i(Push(Run::Restore), t("Restore defaults", "Restaurar o padrão", "Obnovit výchozí nastavení")),
+        i(Note, t("Keeps your background, your picture and whether videos show.", "Mantém o papel de parede, a sua imagem e a escolha de mostrar clipes.", "Zachová pozadí, obrázek a nastavení zobrazování videoklipů.")),
     ]
 }
 
@@ -278,7 +278,7 @@ impl Win {
                         if let Some(l) = &t { g.write(&t, x + w - l.width, mid - l.height() / 2.0, ink, 0.7, true) }
                     }
                     Kind::Switch(key) => { name(g); tick(self.text(key) != "nao") }
-                    Kind::Auto => { name(g); tick(self.text("fundo_cor").is_empty()); word(t("From the album art", "A cor da capa"), x + 28.0, mid, 1.0, w); }
+                    Kind::Auto => { name(g); tick(self.text("fundo_cor").is_empty()); word(t("From the album art", "A cor da capa", "Podle obalu alba"), x + 28.0, mid, 1.0, w); }
                     Kind::Dots => for (n, c) in COLORS.iter().enumerate() {
                         let cx = x + 12.0 + n as f64 * w / 8.0;
                         if self.text("fundo_cor").eq_ignore_ascii_case(c) { g.rect(rc(cx - 12.0, mid - 12.0, 24.0, 24.0), 12.0, ink, 1.0) }

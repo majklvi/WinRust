@@ -289,7 +289,7 @@ impl Widget {
     pub fn show_volume(&mut self, app: &App, v: Option<f32>) {
         self.toasts += 1;
         let full = self.level == Level::Full;
-        let s = match v { None if full => t("No audio", "Sem áudio").into(), None => "–".into(), Some(v) => format!("{}{:.0}%", if full { "Volume " } else { "" }, v * 100.0) };
+        let s = match v { None if full => t("No audio", "Sem áudio", "Bez zvuku").into(), None => "–".into(), Some(v) => crate::volume_label((v * 100.0).into(), full) };
         self.toast = app.gfx.text(&s, &app.font, 11.5, true, None, 200.0, 1.0);
         self.texts.go(0.0, 80, 0);
         if !full { self.right.go(0.0, 80, 0) }
@@ -551,39 +551,39 @@ pub struct Pane { pub hwnd: HWND, rows: Vec<Row>, surface: Option<Surface>, pos:
 
 pub struct Menu { pub root: Pane, pub sub: Pane, pub owner: Option<usize>, scale: f64, armed: bool }
 
-fn row(en: &str, pt: &str, act: Act, on: bool) -> Row { Row { text: t(en, pt).into(), act: Some(act), sub: vec![], on, line: false, dim: false, off: false } }
+fn row(label: &str, act: Act, on: bool) -> Row { Row { text: label.into(), act: Some(act), sub: vec![], on, line: false, dim: false, off: false } }
 fn line() -> Row { Row { text: String::new(), act: None, sub: vec![], on: false, line: true, dim: false, off: false } }
-fn group(en: &str, pt: &str, sub: Vec<(&str, &str, Act, bool)>) -> Row { Row { text: t(en, pt).into(), act: None, sub: sub.into_iter().map(|(e, p, a, o)| (t(e, p).into(), a, o)).collect(), on: false, line: false, dim: false, off: false } }
+fn group(label: &str, sub: Vec<(&str, Act, bool)>) -> Row { Row { text: label.into(), act: None, sub: sub.into_iter().map(|(label, a, o)| (label.into(), a, o)).collect(), on: false, line: false, dim: false, off: false } }
 
-pub const SCENERIES: [(&str, &str, Scenery); 4] = [("Scenery", "Paisagem", Scenery::Land), ("Picture…", "Imagem…", Scenery::Image), ("Album art", "Capa", Scenery::Cover), ("Original", "Original", Scenery::Original)];
-pub const TITLES: [(&str, &str, TitleFx); 5] = [("Off", "Desligado", TitleFx::Off), ("Neon", "Neon", TitleFx::Neon), ("Flame", "Chama", TitleFx::Flame), ("Glossy", "Cromado", TitleFx::Chrome), ("Change every track", "Trocar a cada música", TitleFx::Every)];
+pub const SCENERIES: [(&str, &str, &str, Scenery); 4] = [("Scenery", "Paisagem", "Krajina", Scenery::Land), ("Picture…", "Imagem…", "Obrázek…", Scenery::Image), ("Album art", "Capa", "Obal alba", Scenery::Cover), ("Original", "Original", "Původní", Scenery::Original)];
+pub const TITLES: [(&str, &str, &str, TitleFx); 5] = [("Off", "Desligado", "Vypnuto", TitleFx::Off), ("Neon", "Neon", "Neon", TitleFx::Neon), ("Flame", "Chama", "Plamen", TitleFx::Flame), ("Glossy", "Cromado", "Lesklý", TitleFx::Chrome), ("Change every track", "Trocar a cada música", "Měnit s každou skladbou", TitleFx::Every)];
 
 fn rows() -> Vec<Row> {
     use settings as s;
     let (h, p, m) = (s::hide_after(), s::place(), Motion::load());
     let (back, fx, clip, off) = (Scenery::load(), TitleFx::load(), flag("clipe"), m == Motion::Off);
     vec![
-        row("Style: match the bar", "Estilo: padrão da barra", Act::Bar, !s::glass()),
-        row("Style: Glass", "Estilo: Glass", Act::Glass, s::glass()),
+        row(t("Style: match the bar", "Estilo: padrão da barra", "Styl: podle hlavního panelu"), Act::Bar, !s::glass()),
+        row(t("Style: Glass", "Estilo: Glass", "Styl: sklo"), Act::Glass, s::glass()),
         line(),
-        row("Use album color", "Usar a cor da capa", Act::Color, s::cover_color()),
-        row("Preview on hover", "Prévia ao passar o mouse", Act::Preview, s::preview()),
-        row("Compact mode", "Modo compacto", Act::Compact, s::compact()),
-        row("Other players", "Outros players", Act::Others, s::others()),
-        row("Keyboard shortcuts", "Atalhos de teclado", Act::Keys, s::hotkeys()),
-        group("Hide when idle for", "Sumir sem tocar após", vec![("10 seconds", "10 segundos", Act::Hide(10), h == 10), ("30 seconds", "30 segundos", Act::Hide(30), h == 30), ("1 minute", "1 minuto", Act::Hide(60), h == 60), ("Never", "Nunca", Act::Hide(0), h == 0)]),
-        group("Show on", "Mostrar em", vec![("All monitors", "Todos os monitores", Act::On(s::Where::All), p == s::Where::All), ("Primary only", "Só no principal", Act::On(s::Where::Primary), p == s::Where::Primary), ("Others only", "Só nos outros", Act::On(s::Where::Others), p == s::Where::Others)]),
+        row(t("Use album color", "Usar a cor da capa", "Použít barvu obalu alba"), Act::Color, s::cover_color()),
+        row(t("Preview on hover", "Prévia ao passar o mouse", "Náhled při najetí"), Act::Preview, s::preview()),
+        row(t("Compact mode", "Modo compacto", "Kompaktní režim"), Act::Compact, s::compact()),
+        row(t("Other players", "Outros players", "Jiné přehrávače"), Act::Others, s::others()),
+        row(t("Keyboard shortcuts", "Atalhos de teclado", "Klávesové zkratky"), Act::Keys, s::hotkeys()),
+        group(t("Hide when idle for", "Sumir sem tocar após", "Skrýt při nečinnosti po"), vec![(t("10 seconds", "10 segundos", "10 s"), Act::Hide(10), h == 10), (t("30 seconds", "30 segundos", "30 s"), Act::Hide(30), h == 30), (t("1 minute", "1 minuto", "1 min"), Act::Hide(60), h == 60), (t("Never", "Nunca", "Nikdy"), Act::Hide(0), h == 0)]),
+        group(t("Show on", "Mostrar em", "Zobrazovat na"), vec![(t("All monitors", "Todos os monitores", "Všech monitorech"), Act::On(s::Where::All), p == s::Where::All), (t("Primary only", "Só no principal", "Pouze hlavním monitoru"), Act::On(s::Where::Primary), p == s::Where::Primary), (t("Others only", "Só nos outros", "Pouze ostatních monitorech"), Act::On(s::Where::Others), p == s::Where::Others)]),
         line(),
-        Row { off: backdrop::desktop().is_none(), ..group("3D backdrop", "Fundo 3D", vec![("Off", "Desligado", Act::Motion(Motion::Off), m == Motion::Off), ("Calm", "Calmo", Act::Motion(Motion::Calm), m == Motion::Calm), ("Strong", "Forte", Act::Motion(Motion::Strong), m == Motion::Strong), ("Still", "Parado", Act::Motion(Motion::Still), m == Motion::Still)]) },
-        Row { off, ..group("Background", "Papel de parede", SCENERIES.iter().map(|(e, p, v)| (*e, *p, Act::Scenery(*v), *v == back)).collect()) },
-        Row { off, ..group("Title effect", "Efeito do título", TITLES.iter().map(|(e, p, v)| (*e, *p, Act::Title(*v), *v == fx)).collect()) },
-        Row { off, ..group("Music video", "Clipe da música", vec![("Show", "Mostrar", Act::Clip(true), clip), ("Off", "Desligado", Act::Clip(false), !clip)]) },
-        row("Customize…", "Personalizar…", Act::Custom, false),
+        Row { off: backdrop::desktop().is_none(), ..group(t("3D backdrop", "Fundo 3D", "3D pozadí"), vec![(t("Off", "Desligado", "Vypnuto"), Act::Motion(Motion::Off), m == Motion::Off), (t("Calm", "Calmo", "Jemné"), Act::Motion(Motion::Calm), m == Motion::Calm), (t("Strong", "Forte", "Výrazné"), Act::Motion(Motion::Strong), m == Motion::Strong), (t("Still", "Parado", "Nehybné"), Act::Motion(Motion::Still), m == Motion::Still)]) },
+        Row { off, ..group(t("Background", "Papel de parede", "Pozadí"), SCENERIES.iter().map(|(e, p, c, v)| (t(e, p, c), Act::Scenery(*v), *v == back)).collect()) },
+        Row { off, ..group(t("Title effect", "Efeito do título", "Efekt názvu"), TITLES.iter().map(|(e, p, c, v)| (t(e, p, c), Act::Title(*v), *v == fx)).collect()) },
+        Row { off, ..group(t("Music video", "Clipe da música", "Hudební videoklip"), vec![(t("Show", "Mostrar", "Zobrazit"), Act::Clip(true), clip), (t("Off", "Desligado", "Vypnuto"), Act::Clip(false), !clip)]) },
+        row(t("Customize…", "Personalizar…", "Přizpůsobit…"), Act::Custom, false),
         line(),
-        row("Reset position", "Voltar à posição padrão", Act::Reset, false),
-        row("Close widget", "Fechar o widget", Act::Quit, false),
+        row(t("Reset position", "Voltar à posição padrão", "Obnovit výchozí polohu"), Act::Reset, false),
+        row(t("Close widget", "Fechar o widget", "Zavřít widget"), Act::Quit, false),
         line(),
-        Row { dim: true, ..row("View Bar Spotify · by jefimdev", "View Bar Spotify · por jefimdev", Act::Credits, false) },
+        Row { dim: true, ..row(t("View Bar Spotify · by jefimdev", "View Bar Spotify · por jefimdev", "View Bar Spotify · autor jefimdev"), Act::Credits, false) },
     ]
 }
 

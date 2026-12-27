@@ -109,7 +109,7 @@ impl Back {
                 if had != self.scene.has_panel() { self.place_mouse() }
                 self.show_clip();
             }
-            WM_VOLUME => self.scene.toast(if lp.0 < 0 { t("No audio", "Sem áudio").into() } else { format!("Volume {:.0}%", lp.0 as f64 / 10.0) }),
+            WM_VOLUME => self.scene.toast(if lp.0 < 0 { t("No audio", "Sem áudio", "Bez zvuku").into() } else { crate::volume_label(lp.0 as f64 / 10.0, true) }),
             WM_TEST => self.test(*unsafe { Box::from_raw(lp.0 as *mut String) }),
             WM_MOUSEACTIVATE => return Some(LRESULT(MA_NOACTIVATE as isize)), // nao tira o foco do programa em uso
             WM_SETCURSOR => { unsafe { SetCursor(LoadCursorW(None, if self.hand { IDC_HAND } else { IDC_ARROW }).ok()); } return Some(LRESULT(1)) }

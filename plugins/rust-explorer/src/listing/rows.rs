@@ -97,18 +97,19 @@ pub(crate) fn sort_column(h: HWND, list: HWND, c: usize, asc: bool) {
 /// Explorer's "Type" column in short form: "File folder", "TXT file", "File".
 pub(crate) fn type_text(name: &str, dir: bool) -> String {
     if dir && name.starts_with(r"\\") && unc_server(Path::new(name)).is_some() { return t!("Компьютер", "Computer", ar: "كمبيوتر", ja: "コンピューター", pt: "Computador", zh: "计算机", cs: "Počítač", es: "Equipo", de: "Computer", fr: "Ordinateur", tr: "Bilgisayar", tw: "電腦", ko: "컴퓨터", uk: "Комп'ютер", pl: "Komputer").into(); }
-    if dir { return t!("Папка с файлами", "File folder", ar: "مجلد ملفات", ja: "ファイル フォルダー", pt: "Pasta de arquivos", zh: "文件夹", es: "Carpeta de archivos", de: "Dateiordner", fr: "Dossier", tr: "Dosya klasörü", tw: "檔案資料夾", uk: "Тека з файлами", pl: "Folder plików").into(); }
+    if dir { return t!("Папка с файлами", "File folder", cs: "Složka souborů", ar: "مجلد ملفات", ja: "ファイル フォルダー", pt: "Pasta de arquivos", zh: "文件夹", es: "Carpeta de archivos", de: "Dateiordner", fr: "Dossier", tr: "Dosya klasörü", tw: "檔案資料夾", uk: "Тека з файлами", pl: "Folder plików").into(); }
     let file = name.rsplit('\\').next().unwrap_or(name);
-    match file.rsplit_once('.') { Some((stem, e)) if !stem.is_empty() && !e.is_empty() => tf!("Файл {}", "{} file", ar: "ملف {}", ja: "{} ファイル", pt: "Arquivo {}", zh: "{} 文件", es: "Archivo {}", de: "{}-Datei", fr: "{} fichier", tr: "{} dosyası", tw: "{} 檔案", uk: "Файл {}", pl: "Plik {}", e.to_uppercase()), _ => t!("Файл", "File", ar: "ملف", ja: "ファイル", pt: "Arquivo", zh: "文件", es: "Archivo", de: "Datei", fr: "Fichier", tr: "Dosya", tw: "檔案", uk: "Файл", pl: "Plik").into() }
+    match file.rsplit_once('.') { Some((stem, e)) if !stem.is_empty() && !e.is_empty() => tf!("Файл {}", "{} file", cs: "Soubor {}", ar: "ملف {}", ja: "{} ファイル", pt: "Arquivo {}", zh: "{} 文件", es: "Archivo {}", de: "{}-Datei", fr: "{} fichier", tr: "{} dosyası", tw: "{} 檔案", uk: "Файл {}", pl: "Plik {}", e.to_uppercase()), _ => t!("Файл", "File", cs: "Soubor", ar: "ملف", ja: "ファイル", pt: "Arquivo", zh: "文件", es: "Archivo", de: "Datei", fr: "Fichier", tr: "Dosya", tw: "檔案", uk: "Файл", pl: "Plik").into() }
 }
 
 /// Explorer shows file sizes in KB; the bigger ones read better in MB / GB / TB.
 pub(crate) fn size_text(b: u64) -> String {
+    use winrust_common::numbers::display_decimal;
     match b {
         0..0x10_0000 => format!("{} KB", b.div_ceil(1024)),
-        0x10_0000..0x4000_0000 => format!("{:.1} MB", b as f64 / (1u64 << 20) as f64),
-        0x4000_0000..0x100_0000_0000 => format!("{:.2} GB", b as f64 / (1u64 << 30) as f64),
-        _ => format!("{:.2} TB", b as f64 / (1u64 << 40) as f64),
+        0x10_0000..0x4000_0000 => format!("{} MB", display_decimal(b as f64 / (1u64 << 20) as f64, 1)),
+        0x4000_0000..0x100_0000_0000 => format!("{} GB", display_decimal(b as f64 / (1u64 << 30) as f64, 2)),
+        _ => format!("{} TB", display_decimal(b as f64 / (1u64 << 40) as f64, 2)),
     }
 }
 

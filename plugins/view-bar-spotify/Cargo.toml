@@ -7,7 +7,8 @@ description = "Now-playing widget for the WinRust taskbar"
 publish = false
 
 [dependencies]
-# so a biblioteca oficial da Microsoft: janela, desenho, texto, som e musica ja existem no Windows
+winrust-common = { path = "../../common" }
+# janela, desenho, texto, som e musica ja existem nas bibliotecas oficiais do Windows
 windows-core = "0.101.0"
 windows-numerics = "0.101"
 # expressoes para achar o botao do miniplayer em 74 idiomas (biblioteca pequena da equipe do Rust)

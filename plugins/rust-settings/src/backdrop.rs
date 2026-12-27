@@ -34,7 +34,7 @@ fn text() -> String {
 
 /// Which display the rows below act on (a picture, a color, a link); no row with a single display.
 pub fn row() -> Option<Row> {
-    (displays().len() > 1).then(|| Row::Cycle(t!("Экран", "Display", ja: "ディスプレイ", pt: "Tela", zh: "显示器", es: "Pantalla", de: "Bildschirm", fr: "Écran", tr: "Ekran", tw: "顯示器", ko: "디스플레이", uk: "Екран", ar: "الشاشة", pl: "Ekran").into(), text, Op::PictureScreen))
+    (displays().len() > 1).then(|| Row::Cycle(t!("Экран", "Display", cs: "Obrazovka", ja: "ディスプレイ", pt: "Tela", zh: "显示器", es: "Pantalla", de: "Bildschirm", fr: "Écran", tr: "Ekran", tw: "顯示器", ko: "디스플레이", uk: "Екран", ar: "الشاشة", pl: "Ekran").into(), text, Op::PictureScreen))
 }
 
 /// Localized name of a static wallpaper fit mode.
@@ -44,9 +44,9 @@ pub fn fit_label(fit: wallpaper::Fit) -> &'static str {
         Fit::Fill => t!("Заполнение", "Fill", ar: "ملء", ja: "画面に合わせる", pt: "Preencher", zh: "填充", cs: "Vyplnit", es: "Rellenar", de: "Ausfüllen", fr: "Remplir", tr: "Doldur", tw: "填滿", ko: "채우기", uk: "Заповнення", pl: "Wypełnij"),
         Fit::Fit => t!("По размеру", "Fit", ar: "ملاءمة", ja: "全体を表示", pt: "Ajustar", zh: "适应", cs: "Přizpůsobit", es: "Ajustar", de: "Anpassen", fr: "Ajuster", tr: "Sığdır", tw: "符合", ko: "맞춤", uk: "Умістити", pl: "Dopasuj"),
         Fit::Stretch => t!("Растянуть", "Stretch", ar: "تمديد", ja: "拡大して表示", pt: "Ampliar", zh: "拉伸", cs: "Roztáhnout", es: "Expandir", de: "Strecken", fr: "Étirer", tr: "Uzat", tw: "延展", ko: "확대", uk: "Розтягнути", pl: "Rozciągnij"),
-        Fit::Tile => t!("Замостить", "Tile", ar: "تجانب", ja: "並べて表示", pt: "Lado a lado", zh: "平铺", cs: "Vedle sebe", es: "Mosaico", de: "Kachel", fr: "Mosaïque", tr: "Döşe", tw: "並排", ko: "바둑판식 배열", uk: "Плиткою", pl: "Sąsiadująco"),
+        Fit::Tile => t!("Замостить", "Tile", ar: "تجانب", ja: "並べて表示", pt: "Lado a lado", zh: "平铺", cs: "Dlaždice", es: "Mosaico", de: "Kachel", fr: "Mosaïque", tr: "Döşe", tw: "並排", ko: "바둑판식 배열", uk: "Плиткою", pl: "Sąsiadująco"),
         Fit::Center => t!("По центру", "Center", ar: "توسيط", ja: "中央に表示", pt: "Centralizar", zh: "居中", cs: "Na střed", es: "Centro", de: "Zentriert", fr: "Centrer", tr: "Ortala", tw: "置中", ko: "가운데", uk: "По центру", pl: "Do środka"),
-        Fit::Span => t!("Расширение", "Span", ar: "توزيع", ja: "スパン", pt: "Estender", zh: "跨区", cs: "Rozpětí", es: "Distribuir", de: "Verteilen", fr: "Étendre", tr: "Yay", tw: "跨距", ko: "스팬", uk: "Розширення", pl: "Rozłóż na ekrany"),
+        Fit::Span => t!("Расширение", "Span", ar: "توزيع", ja: "スパン", pt: "Estender", zh: "跨区", cs: "Rozšířit", es: "Distribuir", de: "Verteilen", fr: "Étendre", tr: "Yay", tw: "跨距", ko: "스팬", uk: "Розширення", pl: "Rozłóż na ekrany"),
     }
 }
 
