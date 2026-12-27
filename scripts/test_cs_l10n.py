@@ -184,6 +184,27 @@ fn caption<'a>() {
                 with self.assertRaisesRegex(ValueError, 'unsupported translation edit'):
                     self.plan(catalog)
 
+    def test_widget_keeps_qualified_paths_in_conditions_read_only(self):
+        conditions = [
+            '<Label<(), ()> as Localize>::ENABLED',
+            'ready && <Label<(), ()> as Localize>::ENABLED',
+            'ready && !<Label<(), ()> as Localize>::ENABLED',
+            'level < <Label<(), ()> as Localize>::LIMIT',
+            'level << <Label<(), ()> as Localize>::LIMIT > 0',
+            'let Some(_) = <Label<(), ()> as Localize>::OPTION',
+        ]
+        for condition in conditions:
+            with self.subTest(condition=condition):
+                self.write('plugins/view-bar-spotify/src/main.rs', f'''
+                    fn title(ready: bool, level: u32) -> &'static str {{
+                        t("Options", "Opções", if {condition} {{ "Volby" }} else {{ "Možnosti" }})
+                    }}
+                ''')
+                catalog = self.translation('Options', 'Možnosti')
+                self.assertEqual(catalog['entries'][0]['status'], 'review')
+                with self.assertRaisesRegex(ValueError, 'unsupported translation edit'):
+                    self.plan(catalog)
+
     def test_widget_import_preserves_generic_menu_actions(self):
         source = '''
             const SCENERIES: &[(&str, &str, &str, Scenery)] =
@@ -202,11 +223,29 @@ fn caption<'a>() {
         self.assertEqual(path.read_text(encoding='utf-8'), expected)
         self.assertEqual(self.plan(catalog)[1:], ({}, 0))
 
+    def test_widget_import_preserves_qualified_paths_in_conditional_menu_actions(self):
+        source = '''
+            const SCENERIES: &[(&str, &str, &str, Scenery)] = &[(
+                "Picture", "Imagem", "Obrázek",
+                if <Label<(), ()> as Localize>::ENABLED { Scenery::Image } else { Scenery::Color },
+            )];
+            const TITLES: &[(&str, &str, &str, TitleFx)] =
+                &[("Off", "Desligado", "Vypnuto", TitleFx::Off)];
+        '''
+        path = self.write('plugins/view-bar-spotify/src/widget.rs', source)
+        catalog = self.translation('Picture', 'Fotografie')
+        sources, updated, count = self.plan(catalog)
+        self.assertEqual(count, 1)
+        CHECK.apply_edits(self.root, sources, updated)
+        self.assertEqual(path.read_text(encoding='utf-8'), source.replace('"Obrázek"', '"Fotografie"'))
+        self.assertEqual(self.plan(catalog)[1:], ({}, 0))
+
     def test_argument_split_distinguishes_generic_paths_from_comparisons_and_shifts(self):
         arguments = [
             'left < right',
             'value > ::LIMIT',
             'bits << 1',
+            'other > ::LIMIT',
             'bits >> 1',
             'pick::<{ 3 < 4 }, fn() -> u32>()',
             '<Lookup<(), ()> as Localize>::text()',

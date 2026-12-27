@@ -18,6 +18,10 @@ ESCAPE = re.compile(r'\\(?:[nrt0\\\'"]|x[0-9a-fA-F]{2}|u\{[0-9a-fA-F_]+\}|\n[ \t
 ESCAPES = {'n': '\n', 'r': '\r', 't': '\t', '0': '\0', '\\': '\\', '"': '"', "'": "'"}
 BRACKETS = {'(': ')', '[': ']', '{': '}'}
 CLOSING = frozenset(BRACKETS.values())
+OPERAND_PREFIXES = frozenset({
+    'as', 'break', 'if', 'in', 'let', 'match', 'return', 'while', 'yield',
+    '!', '&', '|', '^', '*', '/', '%', '+', '-', '=', '=>', '<', '>', ':',
+})
 
 
 @dataclass(frozen=True, slots=True)
@@ -141,20 +145,28 @@ class RustSource:
     def split(self, start, end, separator=','):
         """Return half-open token ranges, skipping token trees and generic paths."""
         index = start
+        expect_operand = True
         while index < end:
             word = self.words[index]
             if word == separator:
                 yield start, index
                 start = index + 1
-            elif word == '<' and (index == start or self.words[index - 1] == '::'):
-                close = self._generic_end(index, end)
-                if index != start:
-                    if close is None:
+            elif word == '<':
+                turbofish = index > start and self.words[index - 1] == '::'
+                if turbofish or expect_operand:
+                    close = self._generic_end(index, end)
+                    if close is not None and (turbofish or self.words[close + 1:close + 2] == ['::']):
+                        index = close + 1
+                        expect_operand = False
+                        continue
+                    if turbofish:
                         raise ValueError(f'unclosed Rust generic arguments on line {self.line(index)}')
-                    index = close
-                elif close is not None and self.words[close + 1:close + 2] == ['::']:
-                    # A qualified path can start an argument with `<...>::`.
-                    index = close
+                next_index = index + 1
+                if (next_index < end and self.words[next_index] == '<'
+                        and self.tokens[index].end == self.tokens[next_index].start):
+                    # The second `<` in a shift does not start a qualified path.
+                    index += 1
+            expect_operand = word == separator or word in OPERAND_PREFIXES
             index = self.ends.get(index, index) + 1
         if start < end:
             yield start, end
