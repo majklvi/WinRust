@@ -99,15 +99,6 @@ impl Lang {
 static LANG: AtomicU8 = AtomicU8::new(u8::MAX); // MAX = not read yet, else a `Lang`
 static LANG_AT: AtomicU64 = AtomicU64::new(0); // when lang.txt was last read, ms since 1970
 
-/// Czech noun forms for an integer count: one, two to four, and all other counts.
-pub fn czech_plural(count: usize, [one, few, other]: [&str; 3]) -> &str {
-    match count {
-        1 => one,
-        2..=4 => few,
-        _ => other,
-    }
-}
-
 pub(crate) fn file() -> Option<PathBuf> {
     // Debug builds and tests can isolate the file under WINRUST_TEST_ROOT; release builds always use Windows' ProgramData.
     if cfg!(debug_assertions) {
@@ -224,12 +215,9 @@ mod tests {
     use super::*;
 
     #[test]
-    fn czech_code_and_count_forms() {
+    fn czech_language_code() {
         assert_eq!(Lang::Cs.code(), "cs");
         assert_eq!(Lang::parse("\u{feff}cs-CZ\r\n"), Lang::Cs);
-        for (n, expected) in [(0, "oken"), (1, "okno"), (2, "okna"), (4, "okna"), (5, "oken"), (11, "oken"), (21, "oken"), (22, "oken")] {
-            assert_eq!(czech_plural(n, ["okno", "okna", "oken"]), expected);
-        }
     }
 
     #[test]

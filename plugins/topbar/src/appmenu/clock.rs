@@ -8,14 +8,10 @@ pub(crate) fn wstr_of(w: &[u16]) -> String {
 
 /// "1 окно", "3 окна", "5 окон"; "1 window", "2 windows"; "3 个窗口" (no plural in Chinese).
 pub(crate) fn windows_ru(n: usize) -> String {
-    windows_text(n, lang!())
-}
-
-fn windows_text(n: usize, lang: i18n::Lang) -> String {
     use i18n::Lang;
-    let w = match lang {
+    let w = match lang!() {
         Lang::En => if n == 1 { "window" } else { "windows" },
-        Lang::Cs => i18n::czech_plural(n, ["okno", "okna", "oken"]),
+        Lang::Cs => return format!("Okna: {n}"),
         Lang::Pt => if n == 1 { "janela" } else { "janelas" },
         Lang::Ja => "ウィンドウ",
         Lang::Zh => "个窗口",
@@ -70,16 +66,4 @@ pub(crate) unsafe fn clock_menu(cx: i32) {
             open(&wide("ms-settings:notifications"));
         }
     });
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn czech_window_counts() {
-        for (n, label) in [(0, "0 oken"), (1, "1 okno"), (2, "2 okna"), (4, "4 okna"), (5, "5 oken"), (11, "11 oken"), (21, "21 oken")] {
-            assert_eq!(windows_text(n, i18n::Lang::Cs), label);
-        }
-    }
 }

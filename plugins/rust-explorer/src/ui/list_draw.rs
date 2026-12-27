@@ -36,11 +36,7 @@ pub(crate) fn friendly_date_in(s: String, days: &Days) -> String {
 
 /// "3 items" with the right plural: the status line counts rows and the selection.
 pub(crate) fn items_text(k: usize) -> String {
-    items_text_in(k, lang!())
-}
-
-fn items_text_in(k: usize, lang: Lang) -> String {
-    match lang {
+    match lang!() {
         Lang::Ru => match (k % 10, k % 100) {
             (1, x) if x != 11 => format!("{k} объект"),
             (2..=4, x) if !(12..=14).contains(&x) => format!("{k} объекта"),
@@ -73,7 +69,7 @@ fn items_text_in(k: usize, lang: Lang) -> String {
             _ => format!("{k} عنصر"),
         },
         Lang::En => format!("{k} item{}", if k == 1 { "" } else { "s" }),
-        Lang::Cs => format!("{k} {}", winrust_common::czech_plural(k, ["položka", "položky", "položek"])),
+        Lang::Cs => format!("Položky: {k}"),
     }
 }
 
@@ -294,17 +290,5 @@ pub unsafe fn list_draw(lp: LPARAM) -> LRESULT {
             CDRF_SKIPDEFAULT as isize
         }
         _ => CDRF_DODEFAULT as isize,
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn czech_item_counts() {
-        for (n, label) in [(0, "0 položek"), (1, "1 položka"), (2, "2 položky"), (4, "4 položky"), (5, "5 položek"), (11, "11 položek"), (21, "21 položek")] {
-            assert_eq!(items_text_in(n, Lang::Cs), label);
-        }
     }
 }

@@ -72,8 +72,8 @@ původních dvojic EN/PT widgetu.
 
 ## Vlastní větve a výjimky
 
-- Hlavní panel, Průzkumník a vyhledávání používají české tvary počtů oken,
-  položek, souborů, záznamů registru a výsledků. Kalendář má české názvy
+- Hlavní panel, Průzkumník a vyhledávání používají popisky s číslem,
+  například `Okna: 3`, `Položky: 21` a `Soubory: 5`. Kalendář má české názvy
   měsíců a zkratky dnů od pondělí. Nadpis připomínek čte krátký formát data
   z Windows a při chybě použije `d. m. rrrr`. Hodiny čtou regionální formát z Windows.
   Desetinná čísla u velikostí souborů, disků, aplikací a metrik Správce úloh
